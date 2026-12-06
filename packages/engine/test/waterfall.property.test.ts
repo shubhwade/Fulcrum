@@ -1,45 +1,7 @@
 import fc from 'fast-check';
+import { capTableArb } from './arbitraries';
 import { describe, expect, it } from 'vitest';
-import {
-  computeBreakpoints,
-  runWaterfall,
-  toCents,
-  type CapTable,
-  type PreferredSeries,
-} from '../src';
-
-const money = fc.integer({ min: 0, max: 50_000_000 });
-const shares = fc.integer({ min: 0, max: 20_000_000 });
-
-const capTableArb: fc.Arbitrary<CapTable> = fc.record({
-  debt: fc.array(
-    fc.record({
-      name: fc.constant('D'),
-      principal: money,
-      seniority: fc.integer({ min: 1, max: 3 }),
-    }),
-    { maxLength: 3 },
-  ),
-  preferred: fc.array(
-    fc
-      .record({
-        name: fc.constant('P'),
-        invested: money,
-        shares: shares,
-        prefMultiple: fc.constantFrom(0.5, 1, 1.5, 2),
-        participating: fc.boolean(),
-        cap: fc.option(fc.constantFrom(1, 2, 3, 5), { nil: null }),
-        seniorityRank: fc.integer({ min: 1, max: 3 }),
-      })
-      .map(({ cap, ...rest }): PreferredSeries =>
-        cap === null ? rest : { ...rest, participationCap: cap },
-      ),
-    { maxLength: 4 },
-  ),
-  commonShares: fc.integer({ min: 1, max: 20_000_000 }),
-  optionPoolShares: shares,
-  optionPoolStrike: fc.constantFrom(0, 0.5, 2, 10),
-});
+import { computeBreakpoints, MAX_EXIT_VALUE, runWaterfall, toCents, type CapTable } from '../src';
 
 const exitArb = fc.integer({ min: 0, max: 400_000_000 });
 const runs = { numRuns: 400 };
@@ -89,7 +51,13 @@ describe('waterfall properties', () => {
         const cap: CapTable = {
           ...raw,
           optionPoolStrike: 0,
-          preferred: raw.preferred.map((p) => ({ ...p, prefMultiple: 1, participating: false })),
+          safes: [],
+          notes: [],
+          preferred: raw.preferred.map(({ cumulativeDividend: _d, ...p }) => ({
+            ...p,
+            prefMultiple: 1,
+            participating: false,
+          })),
         };
         const r = runWaterfall(cap, exit);
         const debt = cap.debt.reduce((s, d) => s + d.principal, 0);
@@ -109,7 +77,12 @@ describe('waterfall properties', () => {
   it('payouts are linear between consecutive breakpoints', () => {
     fc.assert(
       fc.property(capTableArb, (cap) => {
-        const xs = [0, ...computeBreakpoints(cap).map((b) => b.exitValue)];
+        const xs = [
+          0,
+          ...computeBreakpoints(cap)
+            .map((b) => b.exitValue)
+            .filter((x) => x * 2 + 1_000_000 < MAX_EXIT_VALUE),
+        ];
         xs.push((xs[xs.length - 1] ?? 0) * 2 + 1_000_000);
         for (let k = 1; k < xs.length; k++) {
           const a = xs[k - 1] ?? 0;

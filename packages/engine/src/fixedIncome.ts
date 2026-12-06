@@ -110,6 +110,41 @@ export function modifiedDuration(
   return macaulayDuration(ytmRate, face, couponRate, periods, freq) / (1 + ytmRate / freq);
 }
 
+/** Convexity in years² (per-period convexity / freq²), on the yield's compounding basis. */
+export function convexity(
+  ytmRate: number,
+  face: number,
+  couponRate: number,
+  periods: number,
+  freq = 2,
+): number {
+  const c = (face * couponRate) / freq;
+  const r = ytmRate / freq;
+  let pv = 0;
+  let acc = 0;
+  for (let k = 1; k <= periods; k++) {
+    const cf = k === periods ? c + face : c;
+    const d = cf / Math.pow(1 + r, k);
+    pv += d;
+    acc += k * (k + 1) * d;
+  }
+  return acc / (pv * Math.pow(1 + r, 2) * freq * freq);
+}
+
+/** Price change for a one-basis-point fall in yield (dollar value of an 01), per `face`. */
+export function dv01(
+  ytmRate: number,
+  face: number,
+  couponRate: number,
+  periods: number,
+  freq = 2,
+): number {
+  return (
+    bondPrice(ytmRate - 0.00005, face, couponRate, periods, freq) -
+    bondPrice(ytmRate + 0.00005, face, couponRate, periods, freq)
+  );
+}
+
 interface YMD {
   y: number;
   m: number;

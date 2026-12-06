@@ -9,10 +9,13 @@ import {
 import type { CapTable } from './types';
 import { assertValid, validateCapTable } from './validate';
 
-export type HolderClass = 'debt' | 'preferred' | 'common' | 'options';
+/** Largest exit value allocated exactly to the cent (cents stay below 2^53). */
+export const MAX_EXIT_VALUE = 10_000_000_000_000;
+
+export type HolderClass = 'debt' | 'note' | 'preferred' | 'safe' | 'common' | 'options';
 
 export interface HolderPayout {
-  /** Stable id: `debt:<i>`, `preferred:<i>` (index into the input arrays), `common`, `options`. */
+  /** Stable id: `debt:<i>`, `note:<i>`, `preferred:<i>`, `safe:<i>` (index into the input arrays), `common`, `options`. */
   id: string;
   name: string;
   class: HolderClass;
@@ -24,7 +27,9 @@ export interface HolderPayout {
   exact: number;
   /** Debt: the claim (principal + accrued). Preferred: the liquidation preference. */
   claim?: number;
-  /** Preferred only: how the series is paid at this exit. */
+  /** Preferred only: accrued cumulative dividends included in `claim`. */
+  dividends?: number;
+  /** Preferred, SAFE and note: how the claim is paid at this exit. */
   decision?: SeriesDecision;
   /** Preferred only: amount received from the preference itself. */
   preferencePaid?: number;
@@ -85,6 +90,10 @@ function groupBy<T>(items: T[], key: (t: T) => number): Map<number, T[]> {
 export function runWaterfall(cap: CapTable, exitValue: number): WaterfallResult {
   assertValid(validateCapTable(cap));
   if (!Number.isFinite(exitValue)) throw new RangeError('exitValue must be a finite number.');
+  if (exitValue > MAX_EXIT_VALUE)
+    throw new RangeError(
+      'exitValue above $10 trillion cannot be allocated to the cent in double precision.',
+    );
   const exit = Math.max(0, exitValue);
   const m = buildModel(cap);
 
@@ -118,7 +127,7 @@ export function runWaterfall(cap: CapTable, exitValue: number): WaterfallResult 
   if (equity <= m.totalPref) {
     // Preferences not all covered: nobody converts (converting would rank behind an unpaid preference).
     let left = equity;
-    for (const [, group] of groupBy(m.series, (s) => s.series.seniorityRank)) {
+    for (const [, group] of groupBy(m.series, (s) => s.rank)) {
       const claim = group.reduce((s, x) => s + x.pref, 0);
       const paid = Math.min(left, claim);
       for (const s of group) {
@@ -141,20 +150,21 @@ export function runWaterfall(cap: CapTable, exitValue: number): WaterfallResult 
   }
 
   // Preference tiers (by rank) for display
-  for (const [rank, group] of groupBy(m.series, (s) => s.series.seniorityRank)) {
+  for (const [rank, group] of groupBy(m.series, (s) => s.rank)) {
     tiers.push({
       kind: 'preference',
       rank,
-      label:
-        group.length === 1 ? (group[0]?.series.name ?? 'Preferred') : `Preferred (rank ${rank})`,
+      label: group.length === 1 ? (group[0]?.name ?? 'Preferred') : `Preferred (rank ${rank})`,
       claim: group.reduce((s, x) => s + x.pref, 0),
       paid: group.reduce((s, x) => s + (seriesDetail.get(x.index)?.preference ?? 0), 0),
-      holderIds: group.map((x) => `preferred:${x.index}`),
+      holderIds: group.map((x) => x.id),
     });
   }
 
-  for (const s of m.series)
-    exact.set(`preferred:${s.index}`, seriesDetail.get(s.index)?.total ?? 0);
+  // Report in seniority order: notes, then preferred series and SAFEs in input order.
+  const ordered = [...m.series].sort((a, b) => Number(a.cls !== 'note') - Number(b.cls !== 'note'));
+  for (const s of ordered) exact.set(s.id, seriesDetail.get(s.index)?.total ?? 0);
+  const byId = new Map(m.series.map((s) => [s.id, s]));
   const commonExact = m.commonShares * price;
   const optionsExact = optionsPayoutAtPrice(m, price);
   exact.set('common', commonExact);
@@ -173,7 +183,7 @@ export function runWaterfall(cap: CapTable, exitValue: number): WaterfallResult 
     claim: Infinity,
     paid: residualPaid,
     holderIds: [
-      ...m.series.filter((s) => s.participating || s.shares > 0).map((s) => `preferred:${s.index}`),
+      ...m.series.filter((s) => s.participating || s.shares > 0).map((s) => s.id),
       'common',
       ...(m.poolShares > 0 ? ['options'] : []),
     ],
@@ -192,16 +202,16 @@ export function runWaterfall(cap: CapTable, exitValue: number): WaterfallResult 
       const d = debts[i];
       return { ...base, name: d?.d.name ?? id, class: 'debt', claim: d?.claim ?? 0 };
     }
-    if (id.startsWith('preferred:')) {
-      const i = Number(id.slice(10));
-      const s = m.series[i];
-      const det = seriesDetail.get(i);
+    const s = byId.get(id);
+    if (s) {
+      const det = seriesDetail.get(s.index);
       const p: HolderPayout = {
         ...base,
-        name: s?.series.name ?? id,
-        class: 'preferred',
-        claim: s?.pref ?? 0,
-        shares: s?.shares ?? 0,
+        name: s.name,
+        class: s.cls,
+        claim: s.pref,
+        dividends: s.dividends,
+        shares: s.shares,
         preferencePaid: det?.preference ?? 0,
         participationPaid: det?.participation ?? 0,
       };

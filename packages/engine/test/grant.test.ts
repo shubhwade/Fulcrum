@@ -1,83 +1,114 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TAX_PARAMS, grantOutcome } from '../src';
+import { grantOutcome, type TaxProfile } from '../src';
 import { golden } from './fixtures';
 
-const tax = DEFAULT_TAX_PARAMS;
+const single200: TaxProfile = { filingStatus: 'single', wages: 200_000, state: 'none' };
+const P100 = 90 / 11; // golden price per share at a $100M exit
 
-describe('grantOutcome', () => {
-  it('ISO same-day sale at $100M: spread taxed as ordinary income, no payroll, no AMT', () => {
-    const o = grantOutcome(golden, { type: 'ISO', shares: 100_000, strike: 1 }, 100_000_000, tax);
-    const price = 90 / 11;
-    expect(o.pricePerShare).toBeCloseTo(price, 12);
-    expect(o.gross).toBeCloseTo(100_000 * price, 6);
-    expect(o.exerciseCost).toBe(100_000);
-    expect(o.preTax).toBeCloseTo(100_000 * (price - 1), 6);
-    expect(o.events).toHaveLength(1);
-    expect(o.events[0]?.kind).toBe('ordinary');
-    expect(o.events[0]?.rate).toBeCloseTo(0.37, 12);
-    expect(o.totalTax).toBeCloseTo(100_000 * (price - 1) * 0.37, 6);
-    expect(o.netAfterTax).toBeCloseTo(100_000 * (price - 1) * 0.63, 6);
+describe('grantOutcome (2026 model)', () => {
+  it('RSU at the $54M breakpoint: $4/share, $40k wages, $12,310 tax', () => {
+    const o = grantOutcome(
+      golden,
+      { type: 'RSU', shares: 10_000, strike: 0 },
+      54_000_000,
+      single200,
+    );
+    expect(o.gross).toBeCloseTo(40_000, 6);
+    expect(o.totalTax).toBeCloseTo(12_310, 6);
+    expect(o.netAfterTax).toBeCloseTo(27_690, 6);
+    expect(o.years.map((y) => y.when)).toEqual(['exit']);
   });
 
-  it('RSU at the $54M breakpoint: $4/share, ordinary + payroll', () => {
-    const o = grantOutcome(golden, { type: 'RSU', shares: 10_000, strike: 0 }, 54_000_000, tax);
-    expect(o.gross).toBeCloseTo(40_000, 6);
-    expect(o.totalTax).toBeCloseTo(40_000 * 0.3935, 6);
-    expect(o.netAfterTax).toBeCloseTo(24_260, 6);
+  it('ISO same-day sale at $100M: spread is ordinary income, no payroll, no AMT', () => {
+    const o = grantOutcome(
+      golden,
+      { type: 'ISO', shares: 100_000, strike: 1 },
+      100_000_000,
+      single200,
+    );
+    const spread = 100_000 * (P100 - 1);
+    expect(o.preTax).toBeCloseTo(spread, 6);
+    const t = o.years[0]?.tax;
+    expect(t?.federalIncome).toBeCloseTo(252_993.5227, 3);
+    expect(t?.amt).toBe(0);
+    expect(t?.medicare).toBe(0);
+    expect(o.netAfterTax).toBeCloseTo(spread - 252_993.5227, 3);
+  });
+
+  it('ISO held 5 years (qualifying): AMT in the exercise year, long-term gain + NIIT at exit', () => {
+    const o = grantOutcome(
+      golden,
+      {
+        type: 'ISO',
+        shares: 100_000,
+        strike: 1,
+        heldLongTerm: { fmvAtAcquisition: 2 },
+        yearsHeld: 5,
+      },
+      100_000_000,
+      single200,
+    );
+    const [acq, exit] = o.years;
+    expect(acq?.when).toBe('acquisition');
+    expect(acq?.tax.amt).toBeCloseTo(17_840, 6);
+    expect(exit?.tax.federalIncome).toBeCloseTo(125_556.3636, 3);
+    expect(exit?.tax.niit).toBeCloseTo(27_290.9091, 3);
+    expect(exit?.tax.amt).toBe(0);
+    expect(o.totalTax).toBeCloseTo(17_840 + 152_847.2727, 3);
+  });
+
+  it('ISO sold within a year is a disqualifying disposition', () => {
+    const o = grantOutcome(
+      golden,
+      {
+        type: 'ISO',
+        shares: 1_000,
+        strike: 1,
+        heldLongTerm: { fmvAtAcquisition: 3 },
+        yearsHeld: 0,
+      },
+      100_000_000,
+      single200,
+    );
+    expect(o.years[0]?.income.amtAdjustment).toBe(0);
+    expect(o.years[1]?.income.ordinary).toBeCloseTo(2_000, 9);
+    expect(o.years[1]?.income.shortTermGain).toBeCloseTo(1_000 * (P100 - 1) - 2_000, 6);
+  });
+
+  it('QSBS-eligible RSU shares held 5 years exclude the gain', () => {
+    const o = grantOutcome(
+      golden,
+      {
+        type: 'RSU',
+        shares: 100_000,
+        strike: 0,
+        heldLongTerm: { fmvAtAcquisition: 1 },
+        yearsHeld: 5,
+        qsbs: { eligible: true, issuedAfterJuly4_2025: false },
+      },
+      100_000_000,
+      single200,
+    );
+    expect(o.qsbs?.exclusionRate).toBe(1);
+    expect(o.years[1]?.tax.federalIncome).toBe(0);
+    expect(o.years[1]?.income.excludedGain).toBeCloseTo(100_000 * (P100 - 1), 6);
   });
 
   it('out-of-the-money NSO is not exercised and nets zero', () => {
-    const o = grantOutcome(golden, { type: 'NSO', shares: 10_000, strike: 5 }, 54_000_000, tax);
-    expect(o.realised).toBe(false);
-    expect(o.gross).toBe(0);
-    expect(o.exerciseCost).toBe(0);
-    expect(o.netAfterTax).toBe(0);
-  });
-
-  it('nothing to common below the preference means nothing for the grant', () => {
-    const o = grantOutcome(golden, { type: 'RSU', shares: 10_000, strike: 0 }, 25_000_000, tax);
-    expect(o.netAfterTax).toBe(0);
-  });
-
-  it('ISO qualifying disposition: LTCG + NIIT on the gain, AMT estimate on bargain over exemption', () => {
     const o = grantOutcome(
       golden,
-      { type: 'ISO', shares: 100_000, strike: 1, heldLongTerm: { fmvAtAcquisition: 2 } },
-      100_000_000,
-      tax,
-    );
-    const price = 90 / 11;
-    const amt = (100_000 - 88_100) * 0.28;
-    const cg = 100_000 * (price - 1) * 0.238;
-    expect(o.events.map((e) => e.kind)).toEqual(['amt', 'capital-gain']);
-    expect(o.events[0]?.tax).toBeCloseTo(amt, 6);
-    expect(o.events[1]?.tax).toBeCloseTo(cg, 6);
-    expect(o.netAfterTax).toBeCloseTo(100_000 * (price - 1) - amt - cg, 6);
-  });
-
-  it('NSO held long-term: ordinary on exercise spread, LTCG on later gain', () => {
-    const o = grantOutcome(
-      golden,
-      { type: 'NSO', shares: 1_000, strike: 1, heldLongTerm: { fmvAtAcquisition: 3 } },
+      { type: 'NSO', shares: 10_000, strike: 5 },
       54_000_000,
-      tax,
+      single200,
     );
-    expect(o.events[0]?.base).toBeCloseTo(2_000, 9);
-    expect(o.events[0]?.rate).toBeCloseTo(0.3935, 12);
-    expect(o.events[1]?.base).toBeCloseTo(1_000, 9);
-    expect(o.events[1]?.rate).toBeCloseTo(0.238, 12);
+    expect(o.realised).toBe(false);
+    expect(o.netAfterTax).toBe(0);
+    expect(o.totalTax).toBe(0);
   });
 
-  it('state tax is applied when provided', () => {
-    const o = grantOutcome(golden, { type: 'RSU', shares: 10_000, strike: 0 }, 54_000_000, {
-      ...tax,
-      stateRate: 0.1,
-    });
-    expect(o.totalTax).toBeCloseTo(40_000 * 0.4935, 6);
-  });
-
-  it('always carries the disclaimer', () => {
-    const o = grantOutcome(golden, { type: 'RSU', shares: 1, strike: 0 }, 1, tax);
-    expect(o.disclaimer).toMatch(/not tax/);
+  it('carries the disclaimer', () => {
+    expect(grantOutcome(golden, { type: 'RSU', shares: 1, strike: 0 }, 1).disclaimer).toMatch(
+      /not tax/,
+    );
   });
 });

@@ -1,15 +1,23 @@
-export type { CapTable, DebtTranche, Grant, GrantType, PreferredSeries, TaxParams } from './types';
-export type { ConvertibleNote, Safe } from './convertibles';
-export { DEFAULT_TAX_PARAMS, TAX_DISCLAIMER } from './defaults';
+export type { CapTable, DebtTranche, Grant, GrantType, PreferredSeries } from './types';
+export {
+  convertibleClaims,
+  noteAmountOwed,
+  preConversionShares,
+  type ConvertedClaim,
+  type ConvertibleNote,
+  type Safe,
+} from './convertibles';
+export { DEFAULT_TAX_PROFILE, TAX_DISCLAIMER } from './defaults';
 export { allocateCents, fromCents, roundMoney, toCents } from './money';
 export {
   InvalidInputError,
   validateCapTable,
   validateGrant,
-  validateTaxParams,
+  validateTaxProfile,
   type ValidationIssue,
 } from './validate';
 export {
+  MAX_EXIT_VALUE,
   runWaterfall,
   type HolderClass,
   type HolderPayout,
@@ -25,13 +33,39 @@ export {
   type BreakpointKind,
 } from './breakpoints';
 export { payoutCurve, type CurvePoint } from './curve';
-export { grantOutcome, type GrantOutcome, type TaxEvent, type TaxEventKind } from './grant';
+export {
+  grantOutcome,
+  type GrantOutcome,
+  type TaxEvent,
+  type TaxEventKind,
+  type YearTax,
+} from './grant';
+export {
+  EMPTY_INCOME,
+  FEDERAL_2026,
+  STATE_PRESETS,
+  bracketTax,
+  incrementalTax,
+  qsbsExclusion,
+  stateFor,
+  type FilingStatus,
+  type QsbsResult,
+  type StateId,
+  type StateTax,
+  type TaxBreakdown,
+  type TaxProfile,
+  type YearIncome,
+} from './tax';
+export { distributableProceeds, escrowSplit, type EscrowSplit, type ExitTerms } from './deal';
+export { irrSimple, moic, xirr, type CashFlow } from './returns';
 export {
   accruedInterest,
   actualDays,
   bondPrice,
+  convexity,
   currentYield,
   days30360,
+  dv01,
   macaulayDuration,
   modifiedDuration,
   ytm,

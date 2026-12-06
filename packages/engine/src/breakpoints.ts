@@ -64,9 +64,9 @@ export function computeBreakpoints(cap: CapTable): Breakpoint[] {
   // Preference tiers
   const byRank = new Map<number, typeof m.series>();
   for (const s of m.series) {
-    const arr = byRank.get(s.series.seniorityRank) ?? [];
+    const arr = byRank.get(s.rank) ?? [];
     arr.push(s);
-    byRank.set(s.series.seniorityRank, arr);
+    byRank.set(s.rank, arr);
   }
   let cumPref = totalDebt;
   for (const [, group] of [...byRank.entries()].sort((a, b) => a[0] - b[0])) {
@@ -77,8 +77,8 @@ export function computeBreakpoints(cap: CapTable): Breakpoint[] {
       exitValue: cumPref,
       event: {
         kind: 'preference-covered',
-        holderIds: group.map((x) => `preferred:${x.index}`),
-        description: `${group.map((x) => x.series.name).join(', ')} preference fully covered`,
+        holderIds: group.map((x) => x.id),
+        description: `${group.map((x) => x.name).join(', ')} preference fully covered`,
       },
     });
   }
@@ -115,8 +115,8 @@ export function computeBreakpoints(cap: CapTable): Breakpoint[] {
         exitValue,
         event: {
           kind: th.kind,
-          holderIds: [`preferred:${s.index}`],
-          description: `${s.series.name} reaches its participation cap (common at ${price})`,
+          holderIds: [s.id],
+          description: `${s.name} reaches its participation cap (common at ${price})`,
         },
       });
     } else if (s) {
@@ -124,8 +124,8 @@ export function computeBreakpoints(cap: CapTable): Breakpoint[] {
         exitValue,
         event: {
           kind: 'conversion',
-          holderIds: [`preferred:${s.index}`],
-          description: `${s.series.name} is better off converting to common (common above ${price})`,
+          holderIds: [s.id],
+          description: `${s.name} is better off converting to common (common above ${price})`,
         },
       });
     }

@@ -21,27 +21,32 @@ export function roundMoney(amount: number): number {
  * ties are broken by original index.
  */
 export function allocateCents(amounts: readonly number[], totalCents: number): number[] {
+  const n = amounts.length;
+  if (n === 0) return [];
   const floors = amounts.map((a) => Math.floor(Math.max(0, a) * 100 + 1e-7));
   let remaining = totalCents - floors.reduce((s, c) => s + c, 0);
   const order = amounts
     .map((a, i) => ({ i, frac: Math.max(0, a) * 100 - (floors[i] ?? 0) }))
     .sort((x, y) => y.frac - x.frac || x.i - y.i);
   const out = floors.slice();
-  let k = 0;
-  while (remaining > 0 && order.length > 0) {
-    const idx = order[k % order.length]?.i ?? 0;
-    out[idx] = (out[idx] ?? 0) + 1;
-    remaining--;
-    k++;
-  }
-  while (remaining < 0 && order.length > 0) {
-    // Over-allocation can only come from float noise; take cents back from smallest remainders.
-    const idx = order[order.length - 1 - (k % order.length)]?.i ?? 0;
-    if ((out[idx] ?? 0) > 0) {
-      out[idx] = (out[idx] ?? 0) - 1;
-      remaining++;
+  if (remaining > 0) {
+    // Whole rounds first (only reachable through float noise on huge values), then by remainder.
+    const each = Math.floor(remaining / n);
+    if (each > 0) for (let i = 0; i < n; i++) out[i] = (out[i] ?? 0) + each;
+    remaining -= each * n;
+    for (let k = 0; k < remaining; k++) {
+      const idx = order[k]?.i ?? 0;
+      out[idx] = (out[idx] ?? 0) + 1;
     }
-    k++;
+  } else if (remaining < 0) {
+    // Over-allocation from float noise: take cents back from the smallest remainders first.
+    let need = -remaining;
+    for (let k = order.length - 1; k >= 0 && need > 0; k--) {
+      const idx = order[k]?.i ?? 0;
+      const take = Math.min(out[idx] ?? 0, need);
+      out[idx] = (out[idx] ?? 0) - take;
+      need -= take;
+    }
   }
   return out;
 }

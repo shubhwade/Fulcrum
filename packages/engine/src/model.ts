@@ -15,13 +15,24 @@
  * invert it exactly. Each series independently picks the better of its two options at
  * that price, which is a self-consistent (equilibrium) set of conversion decisions.
  */
-import type { CapTable, PreferredSeries } from './types';
+import { convertibleClaims } from './convertibles';
+import type { CapTable } from './types';
+
+export type SeriesClass = 'preferred' | 'safe' | 'note';
 
 export interface SeriesModel {
+  /** Position in EquityModel.series. */
   index: number;
-  series: PreferredSeries;
-  /** Liquidation preference amount = prefMultiple x invested. */
+  /** Holder id: `preferred:i`, `safe:i` or `note:i`. */
+  id: string;
+  name: string;
+  cls: SeriesClass;
+  /** Payment order among preference-like claims (lower is more senior). */
+  rank: number;
+  /** Liquidation claim: prefMultiple x invested + accrued cumulative dividends (or SAFE / note amount). */
   pref: number;
+  /** Accrued cumulative dividends included in `pref`. */
+  dividends: number;
   shares: number;
   participating: boolean;
   /** Total-return cap in money (>= pref), or Infinity when uncapped / non-participating. */
@@ -46,11 +57,40 @@ export interface Threshold {
 
 export function buildModel(cap: CapTable): EquityModel {
   const series: SeriesModel[] = cap.preferred.map((s, index) => {
-    const pref = s.prefMultiple * s.invested;
+    const d = s.cumulativeDividend;
+    const dividends = d
+      ? s.invested * (d.compounding ? Math.pow(1 + d.rate, d.years) - 1 : d.rate * d.years)
+      : 0;
+    const pref = s.prefMultiple * s.invested + dividends;
     const capped = s.participating && s.participationCap !== undefined;
     const capTotal = capped ? Math.max(pref, (s.participationCap ?? 0) * s.invested) : Infinity;
-    return { index, series: s, pref, shares: s.shares, participating: s.participating, capTotal };
+    return {
+      index,
+      id: `preferred:${index}`,
+      name: s.name,
+      cls: 'preferred',
+      rank: s.seniorityRank,
+      pref,
+      dividends,
+      shares: s.shares,
+      participating: s.participating,
+      capTotal,
+    };
   });
+  for (const c of convertibleClaims(cap)) {
+    series.push({
+      index: series.length,
+      id: c.id,
+      name: c.name,
+      cls: c.cls,
+      rank: c.rank,
+      pref: c.claim,
+      dividends: 0,
+      shares: c.shares,
+      participating: false,
+      capTotal: Infinity,
+    });
+  }
   return {
     series,
     commonShares: cap.commonShares,

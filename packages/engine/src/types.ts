@@ -1,3 +1,5 @@
+import type { ConvertibleNote, Safe } from './convertibles';
+
 /**
  * Core domain types. All money values are in a single currency unit (e.g. USD) as
  * plain numbers; the engine is currency-agnostic. Share counts are plain numbers.
@@ -35,6 +37,12 @@ export interface PreferredSeries {
   participationCap?: number;
   /** 1 = most senior. Series with equal rank are paid pari passu (pro rata to preference). */
   seniorityRank: number;
+  /**
+   * Cumulative dividend that accrues on `invested` and is added to the liquidation
+   * preference (e.g. { rate: 0.08, years: 3 }). Non-cumulative dividends are not owed at a
+   * liquidation unless declared, so they are not modelled. Undefined = none.
+   */
+  cumulativeDividend?: { rate: number; years: number; compounding?: boolean };
 }
 
 export interface CapTable {
@@ -50,6 +58,10 @@ export interface CapTable {
    * Defaults to 0, i.e. the pool behaves as fully diluted common.
    */
   optionPoolStrike?: number;
+  /** Outstanding post-money SAFEs, treated per the YC post-money SAFE liquidity terms. */
+  safes?: Safe[];
+  /** Outstanding convertible notes, treated as senior convertible claims at a liquidity event. */
+  notes?: ConvertibleNote[];
 }
 
 export type GrantType = 'ISO' | 'NSO' | 'RSU';
@@ -69,25 +81,11 @@ export interface Grant {
    * (same-day exercise-and-sale / settlement).
    */
   heldLongTerm?: { fmvAtAcquisition: number };
-}
-
-/**
- * Simplified tax parameters. These are ESTIMATES for illustration only, not tax
- * advice. Rates are decimals (0.37 = 37%).
- */
-export interface TaxParams {
-  /** Marginal federal ordinary-income rate. */
-  ordinaryRate: number;
-  /** Federal long-term capital gains rate. */
-  ltcgRate: number;
-  /** Net Investment Income Tax applied to capital gains. */
-  niitRate: number;
-  /** Flat AMT rate applied to the ISO bargain element above `amtExemption`. */
-  amtRate: number;
-  /** AMT exemption amount (simplified: no phase-out modelled). */
-  amtExemption: number;
-  /** Flat state/local rate applied to all income and gains. */
-  stateRate: number;
-  /** Employee payroll tax (Medicare incl. additional Medicare) on wage income (RSU, NSO). */
-  payrollRate: number;
+  /**
+   * Whole years held before the exit (with `heldLongTerm`): under 1 year the gain is
+   * short-term; QSBS tiers use 3 / 4 / 5 years. Default 5.
+   */
+  yearsHeld?: number;
+  /** Qualified Small Business Stock (IRC §1202) eligibility of these shares. */
+  qsbs?: { eligible: boolean; issuedAfterJuly4_2025: boolean };
 }

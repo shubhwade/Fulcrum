@@ -3,6 +3,16 @@
   "version": "0.1.0",
   "description": "Pure, deterministic capital-stack waterfall, equity-grant tax and fixed-income math. No DOM, no network.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhwade/Fulcrum.git",
+    "directory": "packages/engine"
+  },
+  "homepage": "https://github.com/shubhwade/Fulcrum/tree/main/packages/engine#readme",
+  "bugs": "https://github.com/shubhwade/Fulcrum/issues",
+  "engines": {
+    "node": ">=18"
+  },
   "type": "module",
   "sideEffects": false,
   "keywords": [

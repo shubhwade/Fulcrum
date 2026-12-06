@@ -20,7 +20,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { formatPct, formatUSDCents } from '@/lib/format';
+import { formatPct } from '@/lib/format';
 import type { BondInputs } from '@/lib/scenario';
 import { NumberField } from './NumberField';
 import { Segmented } from './Segmented';
@@ -48,13 +48,16 @@ type Result =
 
 function Stat({ label, value, hint }: { label: ReactNode; value: string; hint?: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface p-4">
-      <p className="text-xs font-medium text-muted">{label}</p>
-      <p className="tabular mt-1 text-2xl font-semibold tracking-tight text-text">{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
+    <div className="border-t border-line pt-4">
+      <p className="label">{label}</p>
+      <p className="headline tabular mt-3 text-3xl text-text sm:text-4xl">{value}</p>
+      {hint && <p className="mono mt-2 text-xs text-muted">{hint}</p>}
     </div>
   );
 }
+
+const fieldCls =
+  'w-full border-b border-line-2 bg-transparent pb-2 text-lg font-medium tracking-tight text-text outline-none focus:border-accent';
 
 export function FixedIncomePanel({
   bond,
@@ -109,27 +112,22 @@ export function FixedIncomePanel({
   }, [result, bond]);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6">
-      <section className="card space-y-4 p-4 sm:p-5" aria-labelledby="bond-h">
-        <h2 id="bond-h" className="text-sm font-semibold text-text">
-          Bond or note
-        </h2>
-        <div className="grid grid-cols-2 gap-3">
+    <div className="grid gap-14 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-20">
+      <div className="space-y-7">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-7">
           <NumberField
             label="Clean price"
-            kind="plain"
             value={bond.price}
             onChange={(price) => set({ price })}
             hint={`per ${bond.face} face`}
           />
           <NumberField
             label="Face value"
-            kind="plain"
             value={bond.face}
             onChange={(face) => set({ face: Math.max(face, 1e-9) })}
           />
           <NumberField
-            label="Coupon rate"
+            label="Coupon"
             kind="percent"
             max={1}
             value={bond.couponRate}
@@ -137,7 +135,6 @@ export function FixedIncomePanel({
           />
           <NumberField
             label="Years to maturity"
-            kind="plain"
             value={years}
             onChange={(yrs) => set({ periods: Math.max(1, Math.round(yrs * bond.freq)) })}
             hint={`${bond.periods} coupon periods`}
@@ -152,33 +149,33 @@ export function FixedIncomePanel({
             set({ freq, periods: Math.max(1, Math.round(years * freq)) });
           }}
         />
-        <fieldset className="rounded-xl border border-border p-3">
-          <legend className="px-1 text-xs font-semibold text-text">
+        <fieldset className="rounded-2xl border border-line p-5">
+          <legend className="label px-2 text-text">
             <Term term="accrued interest">Accrued interest</Term>
           </legend>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-6">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-muted">Last coupon date</span>
+              <span className="label mb-2 block">Last coupon</span>
               <input
                 type="date"
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-text"
+                className={fieldCls}
                 value={bond.lastCouponDate}
                 onChange={(e) => set({ lastCouponDate: e.target.value })}
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-muted">Settlement date</span>
+              <span className="label mb-2 block">Settlement</span>
               <input
                 type="date"
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-text"
+                className={fieldCls}
                 value={bond.settlementDate}
                 onChange={(e) => set({ settlementDate: e.target.value })}
               />
             </label>
             <label className="col-span-2 block">
-              <span className="mb-1.5 block text-xs font-medium text-muted">Day count</span>
+              <span className="label mb-2 block">Day count</span>
               <select
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-text"
+                className={fieldCls}
                 value={bond.dayCount}
                 onChange={(e) =>
                   set({ dayCount: DAY_COUNTS.find((d) => d === e.target.value) ?? '30/360' })
@@ -191,86 +188,81 @@ export function FixedIncomePanel({
             </label>
           </div>
         </fieldset>
-        <p className="text-xs text-muted">
-          Assumes a plain fixed-coupon bond priced on a coupon date, with yields compounded at the
-          coupon frequency.
+        <p className="text-xs leading-relaxed text-muted">
+          Plain fixed-coupon bond priced on a coupon date; yields compound at the coupon frequency.
         </p>
-      </section>
+      </div>
 
-      <section className="space-y-5" aria-labelledby="bond-results" aria-live="polite">
-        <h2 id="bond-results" className="sr-only">
-          Bond results
-        </h2>
+      <div aria-live="polite">
         {result.ok ? (
           <>
-            <div className="card relative overflow-hidden p-5 sm:p-7">
-              <p className="text-sm font-medium text-muted">
-                <Term term="ytm">Yield to maturity</Term>
-              </p>
-              <p className="tabular mt-1 text-5xl font-semibold tracking-tight text-accent sm:text-6xl">
-                {formatPct(result.y, 3)}
-              </p>
-              <p className="mt-2 text-sm text-muted">
-                Buying at {bond.price} and holding to maturity, with coupons reinvested at the same
-                rate.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
+            <p className="label">
+              <Term term="ytm">Yield to maturity</Term>
+            </p>
+            <p className="display tabular mt-3 text-[clamp(4rem,10vw,8.5rem)] text-accent">
+              {formatPct(result.y, 3)}
+            </p>
+            <p className="mt-3 max-w-xl text-muted">
+              Buying at {bond.price} and holding to maturity, with coupons reinvested at the same
+              rate.
+            </p>
+            <div className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-4">
               <Stat
                 label={<Term term="current yield">Current yield</Term>}
                 value={formatPct(result.cy, 3)}
               />
               <Stat
-                label={<Term term="duration">Modified duration</Term>}
-                value={`${result.modDur.toFixed(3)} yrs`}
-                hint={`Macaulay ${result.macDur.toFixed(3)} yrs`}
+                label={<Term term="duration">Mod. duration</Term>}
+                value={`${result.modDur.toFixed(3)}`}
+                hint={`years · Macaulay ${result.macDur.toFixed(3)}`}
               />
               <Stat
-                label="Accrued interest"
-                value={result.accrued !== null ? formatUSDCents(result.accrued) : 'n/a'}
-                {...(result.accruedError
-                  ? { hint: result.accruedError }
-                  : { hint: `per ${bond.face} face · ${bond.dayCount}` })}
+                label="Accrued"
+                value={result.accrued !== null ? result.accrued.toFixed(4) : 'n/a'}
+                hint={result.accruedError ?? `per ${bond.face} · ${bond.dayCount}`}
               />
               <Stat
                 label="Dirty price"
                 value={result.accrued !== null ? (bond.price + result.accrued).toFixed(4) : 'n/a'}
-                hint="clean price + accrued"
+                hint="clean + accrued"
               />
             </div>
-            <figure className="card p-4 sm:p-5">
-              <figcaption className="mb-2 text-sm font-medium text-text">Price vs yield</figcaption>
-              <div className="h-56" aria-hidden="true">
+            <figure className="mt-14">
+              <figcaption className="label mb-4 flex justify-between">
+                <span>Price vs yield</span>
+                <span className="text-accent">● your bond</span>
+              </figcaption>
+              <div className="h-60" aria-hidden="true">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart
                     data={curve}
                     margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
                     accessibilityLayer={false}
                   >
-                    <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.6} />
+                    <CartesianGrid vertical={false} stroke="var(--line)" />
                     <XAxis
                       dataKey="y"
                       type="number"
                       domain={['dataMin', 'dataMax']}
                       tickFormatter={(v: number) => `${v.toFixed(1)}%`}
-                      tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                      tick={{ fill: 'var(--muted)', fontSize: 11, fontFamily: 'var(--font-mono)' }}
                       tickLine={false}
-                      axisLine={{ stroke: 'var(--border)' }}
+                      axisLine={{ stroke: 'var(--line-2)' }}
                     />
                     <YAxis
                       tickFormatter={(v: number) => v.toFixed(0)}
-                      tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                      tick={{ fill: 'var(--muted)', fontSize: 11, fontFamily: 'var(--font-mono)' }}
                       axisLine={false}
                       tickLine={false}
                       width={40}
                       domain={['auto', 'auto']}
                     />
                     <Tooltip
-                      cursor={{ stroke: 'var(--muted)' }}
+                      cursor={{ stroke: 'var(--line-2)' }}
                       content={({ active, payload }) =>
                         active && payload?.[0] ? (
-                          <div className="tabular rounded-xl border border-border bg-surface-2 p-2 text-xs text-text shadow-xl">
-                            Yield {Number(payload[0].payload.y).toFixed(2)}% → price{' '}
+                          <div className="mono tabular rounded-lg border border-line-2 bg-panel-2 px-3 py-2 text-xs text-text shadow-2xl">
+                            {Number(payload[0].payload.y).toFixed(2)}% →{' '}
                             {Number(payload[0].payload.price).toFixed(2)}
                           </div>
                         ) : null
@@ -279,34 +271,30 @@ export function FixedIncomePanel({
                     <Line
                       type="monotone"
                       dataKey="price"
-                      stroke="var(--options)"
-                      strokeWidth={2}
+                      stroke="var(--d2)"
+                      strokeWidth={1.6}
                       dot={false}
                       isAnimationActive={false}
                     />
                     <ReferenceDot
                       x={result.y * 100}
                       y={bond.price}
-                      r={5}
-                      fill="var(--you)"
-                      stroke="var(--surface)"
-                      strokeWidth={2}
+                      r={6}
+                      fill="var(--accent)"
+                      stroke="var(--bg)"
+                      strokeWidth={3}
                     />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-              <p className="mt-2 text-xs text-muted">
-                The dot is your bond. The steeper the curve, the more price moves when yields
-                change.
-              </p>
             </figure>
           </>
         ) : (
-          <p role="alert" className="card p-5 text-danger">
+          <p role="alert" className="text-danger">
             {result.error}
           </p>
         )}
-      </section>
+      </div>
     </div>
   );
 }

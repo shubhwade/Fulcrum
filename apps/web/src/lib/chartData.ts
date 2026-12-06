@@ -2,11 +2,11 @@ import { payoutCurve, type CapTable, type Grant } from '@fulcrum/engine';
 import { youClass } from './slices';
 
 export const SERIES = [
-  { key: 'debt', label: 'Debt', color: 'var(--debt)' },
-  { key: 'preferred', label: 'Preferred', color: 'var(--pref)' },
-  { key: 'common', label: 'Other common', color: 'var(--common)' },
-  { key: 'options', label: 'Other options', color: 'var(--options)' },
-  { key: 'you', label: 'You (pre-tax)', color: 'var(--you)' },
+  { key: 'debt', label: 'Debt', color: 'var(--d4)' },
+  { key: 'preferred', label: 'Preferred', color: 'var(--d3)' },
+  { key: 'common', label: 'Other common', color: 'var(--d1)' },
+  { key: 'options', label: 'Other options', color: 'var(--d2)' },
+  { key: 'you', label: 'You (pre-tax)', color: 'var(--accent)' },
 ] as const;
 
 export type SeriesKey = (typeof SERIES)[number]['key'];

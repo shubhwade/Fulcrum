@@ -32,14 +32,14 @@ export function PayoutChart({ rows, exit, max, breakpoints }: Props) {
             margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
             accessibilityLayer={false}
           >
-            <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.6} />
+            <CartesianGrid vertical={false} stroke="var(--line)" strokeOpacity={0.6} />
             <XAxis
               dataKey="exit"
               type="number"
               domain={[0, max]}
               tickFormatter={formatCompactUSD}
               tick={{ fill: 'var(--muted)', fontSize: 11 }}
-              axisLine={{ stroke: 'var(--border)' }}
+              axisLine={{ stroke: 'var(--line-2)' }}
               tickLine={false}
             />
             <YAxis
@@ -54,7 +54,7 @@ export function PayoutChart({ rows, exit, max, breakpoints }: Props) {
               content={({ active, payload, label }) => {
                 if (!active || !payload?.length) return null;
                 return (
-                  <div className="rounded-xl border border-border bg-surface-2 p-3 text-xs shadow-xl">
+                  <div className="rounded-xl border border-line-2 bg-panel-2 p-3 text-xs shadow-2xl">
                     <p className="mb-1 font-semibold text-text">
                       Exit {formatCompactUSD(Number(label))}
                     </p>
@@ -89,9 +89,9 @@ export function PayoutChart({ rows, exit, max, breakpoints }: Props) {
                 dataKey={s.key}
                 stackId="1"
                 stroke={s.color}
-                strokeWidth={s.key === 'you' ? 2 : 1.5}
+                strokeWidth={s.key === 'you' ? 2 : 1}
                 fill={s.color}
-                fillOpacity={s.key === 'you' ? 0.75 : 0.35}
+                fillOpacity={s.key === 'you' ? 0.9 : 0.5}
                 isAnimationActive={false}
               />
             ))}
@@ -101,7 +101,7 @@ export function PayoutChart({ rows, exit, max, breakpoints }: Props) {
                 <ReferenceLine
                   key={b.exitValue}
                   x={b.exitValue}
-                  stroke="var(--accent-2)"
+                  stroke="var(--accent)"
                   strokeDasharray="3 4"
                   strokeOpacity={0.7}
                 />
@@ -122,7 +122,7 @@ export function PayoutChart({ rows, exit, max, breakpoints }: Props) {
             </li>
           ))}
           <li className="flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-0.5 bg-accent-2" />
+            <span className="inline-block h-2.5 w-px bg-accent" />
             Breakpoints
           </li>
         </ul>

@@ -15,8 +15,20 @@ The MVP is a free, no-login calculator that runs only in your browser:
 - The scenario lives in the link's `#fragment`, which browsers never send to a server.
 - There are no cookies, no storage, no accounts and no backend.
 
-Its centrepiece is an animated capital-stack cascade. Proceeds pour through each debt and preference tier
-into your slice, re-flowing as you drag the exit-value slider, and breakpoints light up as you cross them.
+The site reads like a story, then hands you the instrument:
+
+- **Hero, "liquidity strata":** droplets fall through the layers of a capital stack, pooling as each tier
+  fills, and turn aqua only when they reach your slice.
+- **Five chapters (01 / 05 … 05 / 05):** debt first, then the preference stack, convert-or-take, to the
+  cent, then tax. Each is paired with a live panel computed by the engine on the golden scenario.
+- **The instrument:** your grant, a minimal cap table and an exit slider. A capital-stack column shows
+  where every dollar goes, and a gross-to-net bridge shows what reaches your pocket. Breakpoints light up
+  and are announced as you cross them.
+- **Fixed income:** a separate section for pricing bonds and notes.
+- **Engine and API:** what the library does and how to call it.
+
+Design: "Ink" (dark) and "Paper" (light) themes, one aqua accent, monochrome data tones by seniority,
+editorial type with mono labels, and no black, white or orange.
 
 **Not financial, legal or tax advice.** Outputs are estimates from simplified models.
 

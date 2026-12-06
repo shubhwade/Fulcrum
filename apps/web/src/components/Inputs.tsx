@@ -23,19 +23,16 @@ const GRANT_TYPES = [
 
 function Card({ title, children, step }: { title: string; children: ReactNode; step: number }) {
   return (
-    <section className="card p-4 sm:p-5" aria-labelledby={`card-${step}`}>
-      <h2
+    <section className="border-t border-line pt-6" aria-labelledby={`card-${step}`}>
+      <h3
         id={`card-${step}`}
-        className="mb-4 flex items-center gap-2.5 text-sm font-semibold text-text"
+        className="mb-7 flex items-baseline gap-3 text-[1.05rem] font-semibold tracking-tight text-text"
       >
-        <span
-          className="tabular grid h-6 w-6 place-items-center rounded-full bg-accent-soft text-xs text-accent"
-          aria-hidden="true"
-        >
-          {step}
+        <span className="mono tabular text-xs text-accent" aria-hidden="true">
+          {String(step).padStart(2, '0')}
         </span>
         {title}
-      </h2>
+      </h3>
       {children}
     </section>
   );
@@ -44,7 +41,7 @@ function Card({ title, children, step }: { title: string; children: ReactNode; s
 export function GrantInputs({ grant, onChange }: { grant: Grant; onChange: (g: Grant) => void }) {
   return (
     <Card title="Your grant" step={1}>
-      <div className="space-y-4">
+      <div className="space-y-6">
         <Segmented
           label="Type"
           options={GRANT_TYPES}
@@ -53,7 +50,7 @@ export function GrantInputs({ grant, onChange }: { grant: Grant; onChange: (g: G
             onChange({ ...grant, type, strike: type === 'RSU' ? 0 : grant.strike })
           }
         />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-6">
           <NumberField
             label="Shares"
             kind="shares"
@@ -89,7 +86,7 @@ export function CompanyInputs({
   };
   return (
     <Card title="The company" step={2}>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-6">
         {first ? (
           <>
             <NumberField
@@ -108,7 +105,7 @@ export function CompanyInputs({
         ) : (
           <button
             type="button"
-            className="col-span-2 rounded-xl border border-dashed border-border py-2.5 text-sm text-muted hover:text-text"
+            className="col-span-2 rounded-full border border-dashed border-line-2 py-2.5 text-sm text-muted hover:text-text"
             onClick={() => onChange({ ...cap, preferred: [newSeries(1)] })}
           >
             + Add an investor round
@@ -127,7 +124,7 @@ export function CompanyInputs({
           onChange={(optionPoolShares) => onChange({ ...cap, optionPoolShares })}
         />
       </div>
-      <p className="mt-3 text-xs text-muted">
+      <p className="mt-5 text-xs leading-relaxed text-muted">
         {cap.preferred.length > 1
           ? `Showing ${first?.name}. ${cap.preferred.length - 1} more series in Advanced terms.`
           : 'Defaults: 1x non-participating preference. Your grant counts inside common or the pool.'}
@@ -158,9 +155,9 @@ function RankSelect({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-medium tracking-wide text-muted">{label}</span>
+      <span className="label mb-2 block">{label}</span>
       <select
-        className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-[0.95rem] text-text"
+        className="w-full border-b border-line-2 bg-transparent pb-2 text-lg font-medium tracking-tight text-text outline-none focus:border-accent"
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
       >
@@ -185,9 +182,9 @@ function TextField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-medium tracking-wide text-muted">{label}</span>
+      <span className="label mb-2 block">{label}</span>
       <input
-        className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-[0.95rem] text-text"
+        className="w-full border-b border-line-2 bg-transparent pb-2 text-lg font-medium tracking-tight text-text outline-none focus:border-accent"
         value={value}
         maxLength={40}
         onChange={(e) => onChange(e.target.value)}
@@ -230,18 +227,13 @@ export function AdvancedTerms({
     onCap({ ...cap, debt: cap.debt.map((d, k) => (k === i ? { ...d, ...patch } : d)) });
 
   return (
-    <div className="space-y-3">
-      <Disclosure
-        title="Investor terms"
-        subtitle="Liquidation preferences, participation, caps, extra series"
-      >
-        <div className="space-y-4">
+    <div className="border-b border-line">
+      <Disclosure title="Investor terms" meta="preferences · caps · series">
+        <div className="space-y-5">
           {cap.preferred.map((s, i) => (
-            <fieldset key={i} className="rounded-xl border border-border p-3">
-              <legend className="px-1 text-xs font-semibold text-text">
-                {s.name || `Series ${i + 1}`}
-              </legend>
-              <div className="grid grid-cols-2 gap-3">
+            <fieldset key={i} className="rounded-2xl border border-line p-4 sm:p-5">
+              <legend className="label px-2 text-text">{s.name || `Series ${i + 1}`}</legend>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-6">
                 <TextField
                   label="Name"
                   value={s.name}
@@ -333,7 +325,7 @@ export function AdvancedTerms({
           {cap.preferred.length < 12 && (
             <button
               type="button"
-              className="w-full rounded-xl border border-dashed border-border py-2.5 text-sm text-muted hover:text-text"
+              className="w-full rounded-full border border-dashed border-line-2 py-2.5 text-sm text-muted hover:text-text"
               onClick={() =>
                 onCap({
                   ...cap,
@@ -347,14 +339,12 @@ export function AdvancedTerms({
         </div>
       </Disclosure>
 
-      <Disclosure title="Debt" subtitle="Loans and notes repaid before any equity">
-        <div className="space-y-4">
+      <Disclosure title="Debt" meta="paid before equity">
+        <div className="space-y-5">
           {cap.debt.map((d, i) => (
-            <fieldset key={i} className="rounded-xl border border-border p-3">
-              <legend className="px-1 text-xs font-semibold text-text">
-                {d.name || `Debt ${i + 1}`}
-              </legend>
-              <div className="grid grid-cols-2 gap-3">
+            <fieldset key={i} className="rounded-2xl border border-line p-4 sm:p-5">
+              <legend className="label px-2 text-text">{d.name || `Debt ${i + 1}`}</legend>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-6">
                 <TextField label="Name" value={d.name} onChange={(name) => setDebt(i, { name })} />
                 <RankSelect
                   label="Seniority"
@@ -385,7 +375,7 @@ export function AdvancedTerms({
           {cap.debt.length < 12 && (
             <button
               type="button"
-              className="w-full rounded-xl border border-dashed border-border py-2.5 text-sm text-muted hover:text-text"
+              className="w-full rounded-full border border-dashed border-line-2 py-2.5 text-sm text-muted hover:text-text"
               onClick={() =>
                 onCap({
                   ...cap,
@@ -402,11 +392,8 @@ export function AdvancedTerms({
         </div>
       </Disclosure>
 
-      <Disclosure
-        title="Options & holding"
-        subtitle="Pool strike, early exercise, long-term holding"
-      >
-        <div className="grid grid-cols-2 gap-3">
+      <Disclosure title="Options & holding" meta="strike · held long-term">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-6">
           <NumberField
             label="Average pool strike"
             kind="money"
@@ -454,8 +441,8 @@ export function AdvancedTerms({
         </div>
       </Disclosure>
 
-      <Disclosure title="Tax assumptions" subtitle="Simplified US federal estimates you can change">
-        <div className="grid grid-cols-2 gap-3">
+      <Disclosure title="Tax assumptions" meta="editable estimates">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-6">
           <NumberField
             label="Ordinary income rate"
             kind="percent"
@@ -518,7 +505,7 @@ export function AdvancedTerms({
             </button>
           </div>
         </div>
-        <p className="mt-3 text-xs text-muted">
+        <p className="mt-5 text-xs leading-relaxed text-muted">
           Defaults: top 2025 federal brackets, single filer, no state tax. AMT phase-out, credits
           and Social Security are not modelled.
         </p>

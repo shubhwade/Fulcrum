@@ -15,12 +15,12 @@ const DECISION: Record<string, string> = {
 export function WaterfallTable({ result }: { result: WaterfallResult }) {
   return (
     <div className="overflow-x-auto">
-      <table className="tabular w-full text-sm">
+      <table className="tabular w-full text-sm [&_td:last-child]:font-mono">
         <caption className="sr-only">
           Payout to each holder at an exit of {formatUSDCents(result.exitValue)}
         </caption>
         <thead>
-          <tr className="border-b border-border text-left text-xs text-muted">
+          <tr className="border-b border-line label text-left">
             <th scope="col" className="py-2 pr-3 font-medium">
               Holder
             </th>
@@ -34,7 +34,7 @@ export function WaterfallTable({ result }: { result: WaterfallResult }) {
         </thead>
         <tbody>
           {result.payouts.map((p) => (
-            <tr key={p.id} className="border-b border-border/60 last:border-0">
+            <tr key={p.id} className="border-b border-line last:border-0">
               <th scope="row" className="py-2.5 pr-3 text-left font-medium text-text">
                 <span
                   className="mr-2 inline-block h-2.5 w-2.5 rounded-sm align-middle"
@@ -54,7 +54,7 @@ export function WaterfallTable({ result }: { result: WaterfallResult }) {
           ))}
         </tbody>
         <tfoot>
-          <tr className="border-t border-border text-text">
+          <tr className="border-t border-line text-text">
             <th scope="row" className="py-2.5 text-left font-semibold" colSpan={2}>
               Total distributed
               <span className="ml-2 font-normal text-muted">
@@ -90,7 +90,7 @@ export function TaxDetail({ outcome }: { outcome: GrantOutcome }) {
         {rows.map(([k, v, strong]) => (
           <div
             key={k}
-            className={`flex justify-between gap-4 ${strong ? 'border-t border-border pt-1.5 font-semibold text-text' : 'text-muted'}`}
+            className={`flex justify-between gap-4 ${strong ? 'border-t border-line pt-1.5 font-semibold text-text' : 'text-muted'}`}
           >
             <dt>{k}</dt>
             <dd className="text-text">{formatUSDCents(v)}</dd>
@@ -99,12 +99,10 @@ export function TaxDetail({ outcome }: { outcome: GrantOutcome }) {
       </dl>
       {outcome.events.length > 0 ? (
         <div>
-          <h4 className="mb-2 text-xs font-medium tracking-wide text-muted uppercase">
-            Taxable events (estimate)
-          </h4>
+          <h4 className="label mb-3">Taxable events (estimate)</h4>
           <ul className="space-y-2">
             {outcome.events.map((e) => (
-              <li key={e.label} className="rounded-xl border border-border bg-surface p-3">
+              <li key={e.label} className="rounded-2xl border border-line bg-panel-2 p-3">
                 <div className="flex justify-between gap-4">
                   <span className="text-text">
                     {e.kind === 'amt' ? (
@@ -129,7 +127,7 @@ export function TaxDetail({ outcome }: { outcome: GrantOutcome }) {
       ) : (
         <p className="text-muted">No taxable event at this exit.</p>
       )}
-      <dl className="tabular space-y-1.5 border-t border-border pt-2">
+      <dl className="tabular space-y-1.5 border-t border-line pt-2">
         <div className="flex justify-between gap-4 text-muted">
           <dt>Total estimated tax</dt>
           <dd className="text-text">−{formatUSDCents(outcome.totalTax)}</dd>

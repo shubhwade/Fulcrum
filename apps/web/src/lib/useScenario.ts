@@ -22,6 +22,10 @@ function initial(): { scenario: Scenario; notice: string | null } {
 export function useScenario() {
   const [{ scenario, notice }, setState] = useState(initial);
   const skipNextWrite = useRef(false);
+  const current = useRef(scenario);
+  useEffect(() => {
+    current.current = scenario;
+  }, [scenario]);
 
   const update = useCallback((fn: (s: Scenario) => Scenario) => {
     setState((st) => ({ scenario: fn(st.scenario), notice: null }));
@@ -50,6 +54,9 @@ export function useScenario() {
       if (r?.ok) {
         skipNextWrite.current = true;
         setState({ scenario: r.scenario, notice: null });
+      } else if (!r) {
+        // A plain in-page anchor (e.g. the skip link) replaced the fragment: put the scenario back.
+        window.history.replaceState(null, '', hashForScenario(current.current));
       }
     };
     window.addEventListener('hashchange', onHash);

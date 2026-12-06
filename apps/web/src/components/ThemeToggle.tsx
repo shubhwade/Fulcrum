@@ -4,11 +4,6 @@ import { useState } from 'react';
 
 type Mode = 'system' | 'light' | 'dark';
 const NEXT: Record<Mode, Mode> = { system: 'light', light: 'dark', dark: 'system' };
-const LABEL: Record<Mode, string> = {
-  system: 'Theme: system',
-  light: 'Theme: light',
-  dark: 'Theme: dark',
-};
 
 /** Cycles system → light → dark for this visit only (nothing is stored). */
 export function ThemeToggle() {
@@ -22,10 +17,11 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => apply(NEXT[mode])}
-      className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-surface px-3 text-xs font-medium text-muted hover:text-text"
-      aria-label={`${LABEL[mode]}. Switch to ${NEXT[mode]}.`}
+      className="grid h-9 w-9 place-items-center rounded-full border border-line-2 text-muted transition-colors hover:text-text"
+      aria-label={`Theme: ${mode}. Switch to ${NEXT[mode]}.`}
+      title={`Theme: ${mode}`}
     >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         {mode === 'dark' ? (
           <path
             d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"
@@ -45,7 +41,6 @@ export function ThemeToggle() {
           </g>
         )}
       </svg>
-      <span className="capitalize">{mode}</span>
     </button>
   );
 }

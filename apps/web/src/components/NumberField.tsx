@@ -13,7 +13,6 @@ interface Props {
   min?: number;
   max?: number;
   hint?: ReactNode;
-  /** Decimal places shown for money (default 0, or 2 for small values). */
   precise?: boolean;
   className?: string;
 }
@@ -34,8 +33,8 @@ function display(value: number, kind: NumberKind, precise: boolean): string {
 }
 
 /**
- * Text-based numeric input that accepts friendly input ("1.5m", "20k", "$2,000").
- * Commits on every valid keystroke; shows an inline error for invalid text.
+ * Hairline numeric field. Accepts friendly input ("1.5m", "20k", "$2,000") and commits
+ * on every valid keystroke; invalid text shows an inline error and is never committed.
  */
 export function NumberField({
   label,
@@ -49,7 +48,6 @@ export function NumberField({
   className,
 }: Props) {
   const id = useId();
-  // While editing, show the user's own text; otherwise always mirror the committed value.
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const text = draft ?? display(value, kind, precise);
@@ -57,19 +55,11 @@ export function NumberField({
   const commit = (raw: string): void => {
     setDraft(raw);
     const parsed = parseHumanNumber(raw);
-    if (parsed === null) {
-      setError('Enter a number');
-      return;
-    }
+    if (parsed === null) return setError('Enter a number');
     const v = kind === 'percent' ? parsed / 100 : parsed;
-    if (v < min) {
-      setError(`Must be at least ${kind === 'percent' ? `${min * 100}%` : min}`);
-      return;
-    }
-    if (max !== undefined && v > max) {
-      setError(`Must be at most ${kind === 'percent' ? `${max * 100}%` : max}`);
-      return;
-    }
+    if (v < min) return setError(`At least ${kind === 'percent' ? `${min * 100}%` : min}`);
+    if (max !== undefined && v > max)
+      return setError(`At most ${kind === 'percent' ? `${max * 100}%` : max}`);
     setError(null);
     onChange(v);
   };
@@ -79,11 +69,11 @@ export function NumberField({
 
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-xs font-medium tracking-wide text-muted">
+      <label htmlFor={id} className="label mb-2 block">
         {label}
       </label>
       <div
-        className={`flex items-center rounded-xl border bg-surface px-3 transition-colors focus-within:border-accent ${error ? 'border-danger' : 'border-border'}`}
+        className={`group flex items-baseline border-b pb-2 transition-colors focus-within:border-accent ${error ? 'border-danger' : 'border-line-2'}`}
       >
         {prefix && (
           <span className="mr-1 text-muted" aria-hidden="true">
@@ -95,7 +85,7 @@ export function NumberField({
           inputMode="decimal"
           autoComplete="off"
           spellCheck={false}
-          className="tabular w-full min-w-0 bg-transparent py-2.5 text-[0.95rem] text-text outline-none"
+          className="tabular w-full min-w-0 bg-transparent text-lg font-medium tracking-tight text-text outline-none placeholder:text-dim"
           value={text}
           aria-invalid={error !== null}
           aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
@@ -113,11 +103,11 @@ export function NumberField({
         )}
       </div>
       {error ? (
-        <p id={`${id}-err`} role="alert" className="mt-1 text-xs text-danger">
+        <p id={`${id}-err`} role="alert" className="mt-1.5 text-xs text-danger">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-muted">
+        <p id={`${id}-hint`} className="mt-1.5 text-xs text-muted">
           {hint}
         </p>
       ) : null}

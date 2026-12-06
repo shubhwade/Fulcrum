@@ -1,5 +1,6 @@
 'use client';
 
+import { motion } from 'framer-motion';
 import { useId } from 'react';
 
 interface Option<T extends string> {
@@ -7,7 +8,7 @@ interface Option<T extends string> {
   label: string;
 }
 
-/** Accessible segmented control (radio group with arrow-key navigation). */
+/** Accessible segmented control (radio group, arrow keys) with a sliding indicator. */
 export function Segmented<T extends string>({
   label,
   options,
@@ -24,18 +25,13 @@ export function Segmented<T extends string>({
   const id = useId();
   return (
     <div>
-      <span
-        id={id}
-        className={
-          hideLabel ? 'sr-only' : 'mb-1.5 block text-xs font-medium tracking-wide text-muted'
-        }
-      >
+      <span id={id} className={hideLabel ? 'sr-only' : 'label mb-2 block'}>
         {label}
       </span>
       <div
         role="radiogroup"
         aria-labelledby={id}
-        className="inline-flex rounded-xl border border-border bg-surface p-1"
+        className="relative inline-flex rounded-full border border-line-2 p-1"
       >
         {options.map((o, i) => {
           const checked = o.value === value;
@@ -65,8 +61,15 @@ export function Segmented<T extends string>({
                   );
                 }
               }}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${checked ? 'bg-accent-soft text-accent' : 'text-muted hover:text-text'}`}
+              className={`relative z-10 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${checked ? 'text-accent-ink' : 'text-muted hover:text-text'}`}
             >
+              {checked && (
+                <motion.span
+                  layoutId={`seg-${id}`}
+                  className="absolute inset-0 -z-10 rounded-full bg-accent"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                />
+              )}
               {o.label}
             </button>
           );

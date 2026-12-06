@@ -3,48 +3,40 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useId, useState, type ReactNode } from 'react';
 
-/** Accessible expand/collapse section with a soft height animation. */
+/** Hairline expand/collapse row. */
 export function Disclosure({
   title,
-  subtitle,
+  meta,
   children,
   defaultOpen = false,
 }: {
   title: ReactNode;
-  subtitle?: ReactNode;
+  meta?: ReactNode;
   children: ReactNode;
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
   return (
-    <div className="rounded-2xl border border-border bg-surface/60">
+    <div className="border-t border-line">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left"
+        className="group flex w-full items-center justify-between gap-4 py-4 text-left"
       >
-        <span>
-          <span className="block text-sm font-semibold text-text">{title}</span>
-          {subtitle && <span className="block text-xs text-muted">{subtitle}</span>}
+        <span className="text-[0.95rem] font-medium text-text">{title}</span>
+        <span className="flex items-center gap-3">
+          {meta && <span className="label hidden sm:inline">{meta}</span>}
+          <span
+            aria-hidden="true"
+            className={`relative h-3 w-3 transition-transform duration-300 ${open ? 'rotate-45' : ''}`}
+          >
+            <span className="absolute top-1/2 left-0 h-px w-3 bg-muted group-hover:bg-text" />
+            <span className="absolute top-0 left-1/2 h-3 w-px bg-muted group-hover:bg-text" />
+          </span>
         </span>
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          className={`shrink-0 text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-        >
-          <path
-            d="m6 9 6 6 6-6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
       </button>
       <AnimatePresence initial={false}>
         {open && (
@@ -53,10 +45,10 @@ export function Disclosure({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 32 }}
             className="overflow-hidden"
           >
-            <div className="px-4 pt-1 pb-4">{children}</div>
+            <div className="pb-6">{children}</div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -7,7 +7,7 @@ export function Footer() {
   return (
     <footer>
       <div className="frame">
-        <div className="border-b border-line px-5 py-16 sm:px-8 lg:py-24">
+        <div className="paper border-b border-line px-5 py-16 sm:px-8 lg:py-24">
           <p className="display text-[clamp(2.8rem,8vw,7rem)] text-text">
             Know your <em className="text-accent italic">number.</em>
           </p>

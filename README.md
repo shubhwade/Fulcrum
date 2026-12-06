@@ -26,9 +26,9 @@ The site is editorial, with an animated ASCII cascade in the hero, and hands you
 - **Methodology (03), fixed income (04), open source (05)**, plus a full **docs site** at `/docs` covering method,
   sources, API and accuracy.
 
-Design: "Forest & Paper". Deep forest-ink and ivory with a brass accent, a serif display face (Newsreader),
-mono `//` labels and hairline rails. Figures sit on cream paper panels in a jewel-tone palette validated for
-colour-vision deficiency.
+Design: "Ink & Banker's Blue". Near-black pages and deep banker's-blue panels with real texture (paper
+grain and engraved guilloche lines), bone-white type, a serif display face (Newsreader) and mono `//` labels.
+Charts are monochrome blue-grey by seniority, with one soft blue accent reserved for you.
 
 **Not financial, legal or tax advice.** Outputs are estimates from simplified models.
 

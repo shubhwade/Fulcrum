@@ -94,7 +94,7 @@ export function Hero() {
               ))}
             </motion.dl>
           </div>
-          <figure className="relative flex flex-col border-t border-line lg:border-t-0">
+          <figure className="paper relative flex flex-col border-t border-line lg:border-t-0">
             <div className="relative min-h-[26rem] flex-1">
               <AsciiCascade className="absolute inset-0 h-full w-full" />
             </div>

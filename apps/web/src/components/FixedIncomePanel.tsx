@@ -283,7 +283,7 @@ export function FixedIncomePanel({
                     <Line
                       type="monotone"
                       dataKey="price"
-                      stroke="var(--d4)"
+                      stroke="var(--d1)"
                       strokeWidth={1.8}
                       dot={false}
                       isAnimationActive={false}

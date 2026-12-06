@@ -29,7 +29,7 @@ export function Ticker() {
   );
   return (
     <div
-      className="overflow-hidden border-b border-line"
+      className="paper overflow-hidden border-b border-line"
       role="region"
       aria-label="Sample engine output"
     >

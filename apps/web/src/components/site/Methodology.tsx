@@ -85,7 +85,7 @@ export function Methodology() {
             </article>
           ))}
         </div>
-        <dl className="grid grid-cols-2 border-t border-line md:grid-cols-4">
+        <dl className="paper grid grid-cols-2 border-t border-line md:grid-cols-4">
           {FACTS.map(([k, v], i) => (
             <div
               key={v}

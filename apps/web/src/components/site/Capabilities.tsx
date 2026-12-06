@@ -101,7 +101,7 @@ function ConversionFig() {
         <motion.path
           d={actual}
           fill="none"
-          stroke="var(--d4)"
+          stroke="var(--d1)"
           strokeWidth={2.4}
           strokeLinejoin="round"
           initial={reduce ? false : { pathLength: 0 }}

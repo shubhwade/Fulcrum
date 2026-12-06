@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { GeistMono } from 'geist/font/mono';
 import { GeistSans } from 'geist/font/sans';
 import { BRAND } from '@fulcrum/brand';
+import '@fontsource-variable/newsreader/opsz.css';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -14,8 +15,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f4f3ef' },
-    { media: '(prefers-color-scheme: dark)', color: '#070b17' },
+    { media: '(prefers-color-scheme: light)', color: '#f3eee2' },
+    { media: '(prefers-color-scheme: dark)', color: '#0d1411' },
   ],
 };
 

@@ -28,7 +28,7 @@ export function Term({ term, children }: { term: GlossaryTerm; children?: ReactN
       <span
         id={id}
         role="tooltip"
-        className={`pointer-events-none absolute bottom-full left-1/2 z-30 mb-2.5 w-72 -translate-x-1/2 rounded-xl border border-line-2 bg-panel-2 p-3.5 text-left font-sans text-[0.8rem] leading-relaxed font-normal normal-case tracking-normal text-text shadow-2xl shadow-black/30 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 ${open ? 'opacity-100' : 'opacity-0'}`}
+        className={`pointer-events-none absolute bottom-full left-1/2 z-30 mb-2.5 w-72 -translate-x-1/2 border border-line-2 bg-panel-2 p-3.5 text-left font-sans text-[0.8rem] leading-relaxed font-normal normal-case tracking-normal text-text shadow-2xl shadow-black/30 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 ${open ? 'opacity-100' : 'opacity-0'}`}
       >
         {GLOSSARY[term]}
       </span>

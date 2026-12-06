@@ -54,7 +54,7 @@ export function PayoutChart({ rows, exit, max, breakpoints }: Props) {
               content={({ active, payload, label }) => {
                 if (!active || !payload?.length) return null;
                 return (
-                  <div className="rounded-xl border border-line-2 bg-panel-2 p-3 text-xs shadow-2xl">
+                  <div className="border border-line-2 bg-panel-2 p-3 text-xs shadow-2xl">
                     <p className="mb-1 font-semibold text-text">
                       Exit {formatCompactUSD(Number(label))}
                     </p>

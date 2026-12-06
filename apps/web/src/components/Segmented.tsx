@@ -31,7 +31,7 @@ export function Segmented<T extends string>({
       <div
         role="radiogroup"
         aria-labelledby={id}
-        className="relative inline-flex rounded-full border border-line-2 p-1"
+        className="relative inline-flex border border-line-2 p-1"
       >
         {options.map((o, i) => {
           const checked = o.value === value;
@@ -61,12 +61,12 @@ export function Segmented<T extends string>({
                   );
                 }
               }}
-              className={`relative z-10 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${checked ? 'text-accent-ink' : 'text-muted hover:text-text'}`}
+              className={`relative z-10 px-4 py-1.5 text-sm font-medium transition-colors ${checked ? 'text-bg' : 'text-muted hover:text-text'}`}
             >
               {checked && (
                 <motion.span
                   layoutId={`seg-${id}`}
-                  className="absolute inset-0 -z-10 rounded-full bg-accent"
+                  className="absolute inset-0 -z-10 bg-text"
                   transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                 />
               )}

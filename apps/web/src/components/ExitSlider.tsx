@@ -85,7 +85,7 @@ export function ExitSlider({ exit, max, breakpoints, onChange }: Props) {
                     onClick={() => onChange(b.exitValue)}
                     title={label}
                     aria-label={`Jump to ${formatUSD(b.exitValue)}: ${label}`}
-                    className={`mono tabular inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-colors ${lit ? 'border-accent/50 text-text' : 'border-line-2 text-muted hover:text-text'}`}
+                    className={`mono tabular inline-flex items-center gap-2 border px-3 py-1.5 text-xs transition-colors ${lit ? 'border-accent/50 text-text' : 'border-line-2 text-muted hover:text-text'}`}
                   >
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${lit ? 'bg-accent' : 'bg-line-2'}`}

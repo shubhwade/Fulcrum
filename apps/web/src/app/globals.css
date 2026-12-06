@@ -1,73 +1,115 @@
 @import 'tailwindcss';
 
 /*
- * Fulcrum design system: "Ink" (dark) and "Paper" (light).
- * One accent (aqua: the water in the cascade). Data is monochrome by tier
- * (luminance encodes seniority) and the accent is reserved for *you*.
+ * Fulcrum design system v3: "Forest & Paper".
+ * Deep forest-ink pages, ivory type and a single brass accent. Figures sit on warm cream
+ * "paper" panels whose data colours (sapphire, teal, garnet, amethyst, brass) were
+ * validated for colour-vision deficiency on that surface. No blue/neon, no black/orange.
  */
 :root {
   color-scheme: light;
-  --bg: #f4f3ef;
-  --panel: #eeede7;
-  --panel-2: #e6e5de;
-  --line: rgba(14, 18, 32, 0.1);
-  --line-2: rgba(14, 18, 32, 0.2);
-  --text: #0e1220;
-  --muted: #545a6d;
-  --dim: #8a8f9e;
-  --accent: #0f766e;
-  --accent-soft: rgba(15, 118, 110, 0.1);
-  --accent-ink: #f4f3ef;
-  --d1: #0e1220;
-  --d2: #3d4459;
-  --d3: #7a8095;
-  --d4: #b3b7c3;
-  --danger: #be123c;
-  --glow: rgba(15, 118, 110, 0.16);
+  --bg: #f3eee2;
+  --panel: #ece5d4;
+  --panel-2: #e4dcc8;
+  --line: rgba(27, 32, 28, 0.12);
+  --line-2: rgba(27, 32, 28, 0.24);
+  --text: #1b201c;
+  --muted: #565a51;
+  --dim: #8a8b80;
+  --accent: #7f6216;
+  --accent-ink: #f6f1e6;
+  --accent-soft: rgba(127, 98, 22, 0.1);
+  --danger: #a3283d;
+  --glow: rgba(127, 98, 22, 0.18);
+  --d1: #1b201c;
+  --d2: #4a4f47;
+  --d3: #858679;
+  --d4: #b9b4a3;
+  --n1: #4a4f47;
+  --n2: #858679;
+  --n3: #b9b4a3;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #070b17;
-    --panel: #0b1120;
-    --panel-2: #111a2e;
-    --line: rgba(180, 195, 240, 0.09);
-    --line-2: rgba(180, 195, 240, 0.18);
-    --text: #e8ebf4;
-    --muted: #8f98b1;
-    --dim: #5f6884;
-    --accent: #5eead4;
-    --accent-soft: rgba(94, 234, 212, 0.1);
-    --accent-ink: #032a26;
-    --d1: #e8ebf4;
-    --d2: #aab2c8;
-    --d3: #6f7996;
-    --d4: #4a5477;
-    --danger: #fb7185;
-    --glow: rgba(94, 234, 212, 0.18);
+    --bg: #0d1411;
+    --panel: #111a16;
+    --panel-2: #17221d;
+    --line: rgba(232, 226, 207, 0.1);
+    --line-2: rgba(232, 226, 207, 0.2);
+    --text: #ece6d6;
+    --muted: #a6a492;
+    --dim: #6d7266;
+    --accent: #cdac6b;
+    --accent-ink: #1a1408;
+    --accent-soft: rgba(205, 172, 107, 0.12);
+    --danger: #e0868f;
+    --glow: rgba(205, 172, 107, 0.2);
+    --d1: #ece6d6;
+    --d2: #bdb8a6;
+    --d3: #7f8274;
+    --d4: #4d5249;
+    --n1: #bdb8a6;
+    --n2: #7f8274;
+    --n3: #4d5249;
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #070b17;
-  --panel: #0b1120;
-  --panel-2: #111a2e;
-  --line: rgba(180, 195, 240, 0.09);
-  --line-2: rgba(180, 195, 240, 0.18);
-  --text: #e8ebf4;
-  --muted: #8f98b1;
-  --dim: #5f6884;
-  --accent: #5eead4;
-  --accent-soft: rgba(94, 234, 212, 0.1);
-  --accent-ink: #032a26;
-  --d1: #e8ebf4;
-  --d2: #aab2c8;
-  --d3: #6f7996;
-  --d4: #4a5477;
-  --danger: #fb7185;
-  --glow: rgba(94, 234, 212, 0.18);
+  --bg: #0d1411;
+  --panel: #111a16;
+  --panel-2: #17221d;
+  --line: rgba(232, 226, 207, 0.1);
+  --line-2: rgba(232, 226, 207, 0.2);
+  --text: #ece6d6;
+  --muted: #a6a492;
+  --dim: #6d7266;
+  --accent: #cdac6b;
+  --accent-ink: #1a1408;
+  --accent-soft: rgba(205, 172, 107, 0.12);
+  --danger: #e0868f;
+  --glow: rgba(205, 172, 107, 0.2);
+  --d1: #ece6d6;
+  --d2: #bdb8a6;
+  --d3: #7f8274;
+  --d4: #4d5249;
+  --n1: #bdb8a6;
+  --n2: #7f8274;
+  --n3: #4d5249;
+}
+
+/*
+ * Paper: the cream figure surface. It re-scopes every token, so any component placed
+ * inside renders in figure colours. d1..d4 map to the validated categorical palette:
+ * d4 debt (sapphire) · d3 preferred (teal) · d1 common (garnet) · d2 options (amethyst);
+ * the accent is brass, reserved for *you*.
+ */
+.paper {
+  color-scheme: light;
+  --bg: #efe9db;
+  --panel: #e8e1cf;
+  --panel-2: #e2dac6;
+  --line: rgba(29, 34, 30, 0.12);
+  --line-2: rgba(29, 34, 30, 0.24);
+  --text: #1d221e;
+  --muted: #565a51;
+  --dim: #8a8b80;
+  --accent: #765a10;
+  --accent-ink: #f6f1e6;
+  --accent-soft: rgba(118, 90, 16, 0.12);
+  --danger: #a3283d;
+  --glow: rgba(118, 90, 16, 0.2);
+  --d1: #ab2e45;
+  --d2: #886acf;
+  --d3: #35b4a7;
+  --d4: #0e5794;
+  --n1: #3e433d;
+  --n2: #8b8a7b;
+  --n3: #c4bca6;
+  background: var(--bg);
+  color: var(--text);
 }
 
 @theme inline {
@@ -85,6 +127,7 @@
   --color-danger: var(--danger);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
 }
 
 html {
@@ -97,6 +140,8 @@ body {
   min-height: 100dvh;
   background: var(--bg);
   font-family: var(--font-sans);
+  font-size: 15px;
+  letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -108,43 +153,96 @@ body {
 
 /* ---------- Type ---------- */
 .display {
-  font-weight: 600;
-  letter-spacing: -0.058em;
-  line-height: 0.9;
+  font-family: var(--font-serif);
+  font-weight: 360;
+  font-optical-sizing: auto;
+  letter-spacing: -0.025em;
+  line-height: 0.98;
+  font-variant-numeric: lining-nums;
 }
 .headline {
-  font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 0.98;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+  font-variant-numeric: lining-nums;
 }
 .label {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
+.slash::before {
+  content: '// ';
+  color: var(--accent);
+}
 .tabular {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 .mono {
   font-family: var(--font-mono);
 }
 
-/* ---------- Surfaces ---------- */
+/* ---------- Structure ---------- */
+.frame {
+  margin-inline: auto;
+  max-width: 84rem;
+  border-inline: 1px solid var(--line);
+}
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 1.125rem;
 }
-.hairline {
-  border-color: var(--line);
+.dots {
+  background-image: radial-gradient(var(--line-2) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+/* Bracketed mono buttons with a square accent icon */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 2.75rem;
+  padding: 0 0.5rem 0 1rem;
+  border: 1px solid var(--line-2);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.btn:hover {
+  border-color: var(--text);
+}
+.btn-solid {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+.btn-solid:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.btn-icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 4px;
 }
 
 /* ---------- Motion ---------- */
@@ -154,7 +252,7 @@ body {
   }
 }
 .marquee {
-  animation: marquee 60s linear infinite;
+  animation: marquee 70s linear infinite;
 }
 .marquee:hover {
   animation-play-state: paused;
@@ -210,32 +308,117 @@ input[type='range'].exit-range::-moz-range-track {
 }
 input[type='range'].exit-range::-webkit-slider-thumb {
   appearance: none;
-  margin-top: -11px;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
+  margin-top: -9px;
+  width: 20px;
+  height: 20px;
   background: var(--bg);
   border: 2px solid var(--accent);
-  box-shadow: 0 0 0 6px var(--glow);
-  transition: box-shadow 0.2s;
+  box-shadow: 0 0 0 5px var(--glow);
 }
 input[type='range'].exit-range:focus-visible {
   outline: none;
 }
 input[type='range'].exit-range:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 9px var(--glow);
+  box-shadow: 0 0 0 8px var(--glow);
 }
 input[type='range'].exit-range::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
+  width: 18px;
+  height: 18px;
+  border-radius: 0;
   background: var(--bg);
   border: 2px solid var(--accent);
-  box-shadow: 0 0 0 6px var(--glow);
+  box-shadow: 0 0 0 5px var(--glow);
 }
 
-/* number inputs: no spinners */
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
   -webkit-appearance: none;
+}
+
+/* ---------- Docs prose ---------- */
+.prose-doc h2 {
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  margin: 2.5rem 0 1rem;
+  color: var(--text);
+}
+.prose-doc h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 1.75rem 0 0.5rem;
+  color: var(--text);
+}
+.prose-doc p,
+.prose-doc li {
+  color: var(--muted);
+  line-height: 1.75;
+}
+.prose-doc p {
+  margin: 0.75rem 0;
+}
+.prose-doc ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin: 0.75rem 0;
+}
+.prose-doc ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+  margin: 0.75rem 0;
+}
+.prose-doc strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.prose-doc a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose-doc code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  color: var(--text);
+  background: var(--panel-2);
+  padding: 0.1em 0.35em;
+}
+.prose-doc pre {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.7;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 1.25rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  color: var(--text);
+}
+.prose-doc pre code {
+  background: none;
+  padding: 0;
+}
+.prose-doc table {
+  width: 100%;
+  font-size: 0.875rem;
+  margin: 1rem 0;
+  border-collapse: collapse;
+}
+.prose-doc th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  font-weight: 400;
+  border-bottom: 1px solid var(--line-2);
+  padding: 0.5rem 0.75rem 0.5rem 0;
+}
+.prose-doc td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.6rem 0.75rem 0.6rem 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }

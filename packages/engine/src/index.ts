@@ -25,3 +25,16 @@ export {
   type BreakpointKind,
 } from './breakpoints';
 export { payoutCurve, type CurvePoint } from './curve';
+export { grantOutcome, type GrantOutcome, type TaxEvent, type TaxEventKind } from './grant';
+export {
+  accruedInterest,
+  actualDays,
+  bondPrice,
+  currentYield,
+  days30360,
+  macaulayDuration,
+  modifiedDuration,
+  ytm,
+  type AccruedInterestInput,
+  type DayCount,
+} from './fixedIncome';

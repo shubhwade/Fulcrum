@@ -2,7 +2,9 @@ import type { Grant } from '@fulcrum/engine';
 
 export const CLASS_COLOR = {
   debt: 'var(--d4)',
+  note: 'var(--d4)',
   preferred: 'var(--d3)',
+  safe: 'var(--d3)',
   common: 'var(--d1)',
   options: 'var(--d2)',
   you: 'var(--accent)',

@@ -100,25 +100,43 @@ Between adjacent breakpoints every payout is linear in the exit value.
 Payouts per holder from 0 to `maxExit`. The samples include every breakpoint, so the lines drawn through
 them are exact. Useful for charts.
 
-### `grantOutcome(capTable, grant, exitValue, taxParams?): GrantOutcome`
+### SAFEs, notes and dividends
 
-Returns gross value, exercise cost, itemised `TaxEvent`s, total tax, net after tax, effective rate,
-assumptions and a disclaimer. The grant's shares are assumed to be included in the cap table.
+- `cap.safes`: post-money SAFEs at a liquidity event (YC terms). Each gets the greater of its purchase amount
+  or purchase ÷ (cap ÷ liquidity capitalization) shares, solved in closed form (`S = N·f/(1−f)`). They rank with
+  preferred (`seniorityRank`, default the most junior preferred rank).
+- `cap.notes`: convertible notes, taking the greater of repayment (principal + simple interest, times
+  `repaymentMultiple`) or conversion at a pre-money cap. They rank behind all debt and ahead of preferred.
+- `preferred[i].cumulativeDividend`: `{ rate, years, compounding? }`, added to the liquidation preference.
 
-| Grant | At exit (default)                                  | `heldLongTerm`                                                                  |
-| ----- | -------------------------------------------------- | ------------------------------------------------------------------------------- |
-| RSU   | value taxed as ordinary + payroll                  | vest value ordinary; later gain long-term (+ NIIT)                              |
-| NSO   | spread taxed as ordinary + payroll                 | exercise spread ordinary; later gain long-term                                  |
-| ISO   | disqualifying: spread ordinary, no payroll, no AMT | qualifying: gain over strike long-term; AMT estimate on bargain above exemption |
+### `grantOutcome(capTable, grant, exitValue, profile?): GrantOutcome`
 
-`DEFAULT_TAX_PARAMS` uses simplified US federal top brackets (2025, single filer):
+Gross value, exercise cost, income items by year (`acquisition` / `exit`), an incremental tax breakdown per year
+and net after tax. Tax uses the **2026 federal model** (IRS Rev. Proc. 2025-32):
 
-- ordinary income: 37%
-- long-term capital gains: 20%
-- NIIT: 3.8%
-- AMT: 28%, with an $88,100 exemption (no phase-out modelled)
-- state: 0%
-- payroll (Medicare incl. additional Medicare): 2.35%
+- progressive brackets on top of your `wages`, with the standard deduction
+- capital-gain stacking at 0 / 15 / 20%
+- Form 6251 AMT with the 50% exemption phase-out
+- NIIT, Social Security up to the $184,500 wage base, Medicare and the Additional Medicare Tax
+- QSBS §1202, for stock issued before and after 4 July 2025
+- state presets (`none`, `CA`, `NY`, `NYC`, `MA`, `NJ`) or custom rates
+
+```ts
+grantOutcome(
+  cap,
+  { type: 'ISO', shares: 1e5, strike: 1, heldLongTerm: { fmvAtAcquisition: 2 }, yearsHeld: 5 },
+  100e6,
+  { filingStatus: 'single', wages: 200_000, state: 'CA' },
+);
+```
+
+Lower-level pieces are exported too: `incrementalTax(profile, yearIncome)`, `qsbsExclusion(...)`,
+`bracketTax(...)`, `FEDERAL_2026` and `STATE_PRESETS`.
+
+### Deal terms and returns
+
+`distributableProceeds({ headline, cash, transactionFees })`, `escrowSplit(result, rate)`, `moic`, `irrSimple` and
+`xirr` (Excel convention).
 
 ### Fixed income
 

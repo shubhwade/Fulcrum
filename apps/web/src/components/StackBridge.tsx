@@ -24,7 +24,7 @@ function strata(w: WaterfallResult, grant: Grant, outcome: GrantOutcome): Stratu
   for (const p of w.payouts) {
     if (p.class === 'debt')
       out.push({ id: p.id, name: p.name, amount: p.exact, color: 'var(--d4)' });
-    else if (p.class === 'preferred')
+    else if (p.class === 'preferred' || p.class === 'safe')
       out.push({
         id: p.id,
         name: p.name,
@@ -188,7 +188,7 @@ export function Bridge({ outcome }: { outcome: GrantOutcome }) {
   const g = outcome;
   const scale = g.gross > 0 ? MAXH / g.gross : 0;
   const cols = [
-    { k: 'Gross', top: g.gross, bottom: 0, color: 'var(--d1)', value: g.gross },
+    { k: 'Gross', top: g.gross, bottom: 0, color: 'var(--n1)', value: g.gross },
     {
       k: 'Exercise',
       top: g.gross,

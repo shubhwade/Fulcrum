@@ -7,7 +7,15 @@ export const GLOSSARY = {
     "What an investor's preferred shares would be worth if converted to common. Non-participating investors pick whichever is higher: their preference or this.",
   breakpoint:
     'An exit value where the rules change for someone: a loan is fully repaid, a preference is covered, options come into the money or an investor converts to common.',
-  AMT: 'Alternative Minimum Tax: a parallel US tax calculation. Exercising ISOs and holding the shares can trigger it, on the gap between the share value and your strike.',
+  AMT: 'Alternative Minimum Tax: a parallel US tax calculation with fewer deductions and a 26/28% rate. Exercising ISOs and holding the shares adds the gap between value and strike to it; large capital gains can trigger it too.',
+  'cumulative dividend':
+    'A dividend that accrues every year whether or not it is paid, and is owed to the investor at a sale on top of their preference.',
+  SAFE: 'Simple Agreement for Future Equity. At a sale before it converts, a post-money SAFE gets the greater of its money back or the shares its valuation cap implies.',
+  'convertible note':
+    'A loan that converts into shares. At a sale it is repaid (sometimes at a multiple) or converts at its cap, whichever is worth more.',
+  QSBS: 'Qualified Small Business Stock (IRC §1202): gains on qualifying startup stock held long enough are partly or fully excluded from federal tax, up to a per-company cap.',
+  escrow:
+    'Part of the sale price held back after closing to cover claims against the seller. Usually paid out within 12 to 24 months, but not guaranteed.',
   strike: 'The price per share you pay to exercise a stock option.',
   'option pool':
     'Shares set aside for employee stock options. Options are only worth something when the share price is above their strike.',

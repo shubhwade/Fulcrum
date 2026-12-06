@@ -2,8 +2,8 @@ import { payoutCurve, type CapTable, type Grant } from '@fulcrum/engine';
 import { youClass } from './slices';
 
 export const SERIES = [
-  { key: 'debt', label: 'Debt', color: 'var(--d4)' },
-  { key: 'preferred', label: 'Preferred', color: 'var(--d3)' },
+  { key: 'debt', label: 'Debt & notes', color: 'var(--d4)' },
+  { key: 'preferred', label: 'Preferred & SAFEs', color: 'var(--d3)' },
   { key: 'common', label: 'Other common', color: 'var(--d1)' },
   { key: 'options', label: 'Other options', color: 'var(--d2)' },
   { key: 'you', label: 'You (pre-tax)', color: 'var(--accent)' },
@@ -25,8 +25,8 @@ export function buildChartRows(cap: CapTable, grant: Grant, maxExit: number): Ch
       you: 0,
     };
     for (const [id, v] of Object.entries(pt.payouts)) {
-      if (id.startsWith('debt:')) row.debt += v;
-      else if (id.startsWith('preferred:')) row.preferred += v;
+      if (id.startsWith('debt:') || id.startsWith('note:')) row.debt += v;
+      else if (id.startsWith('preferred:') || id.startsWith('safe:')) row.preferred += v;
       else if (id === 'common') row.common += v;
       else if (id === 'options') row.options += v;
     }

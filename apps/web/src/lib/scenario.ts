@@ -1,15 +1,19 @@
 import {
-  DEFAULT_TAX_PARAMS,
+  DEFAULT_TAX_PROFILE,
   validateCapTable,
   validateGrant,
-  validateTaxParams,
+  validateTaxProfile,
   type CapTable,
+  type ConvertibleNote,
   type DayCount,
   type DebtTranche,
+  type FilingStatus,
   type Grant,
   type GrantType,
   type PreferredSeries,
-  type TaxParams,
+  type Safe,
+  type StateId,
+  type TaxProfile,
 } from '@fulcrum/engine';
 
 export type Tab = 'equity' | 'fixed';
@@ -27,18 +31,27 @@ export interface BondInputs {
   dayCount: DayCount;
 }
 
+/** Adjustments from the headline price to distributable proceeds. */
+export interface DealInputs {
+  cash: number;
+  transactionFees: number;
+  escrowRate: number;
+}
+
 export interface Scenario {
-  v: 1;
+  v: 2;
   tab: Tab;
   grant: Grant;
   cap: CapTable;
+  /** Headline (enterprise) value. */
   exit: number;
-  tax: TaxParams;
+  deal: DealInputs;
+  tax: TaxProfile;
   bond: BondInputs;
 }
 
 export const DEFAULT_SCENARIO: Scenario = {
-  v: 1,
+  v: 2,
   tab: 'equity',
   grant: { type: 'ISO', shares: 50_000, strike: 1 },
   cap: {
@@ -56,9 +69,12 @@ export const DEFAULT_SCENARIO: Scenario = {
     commonShares: 8_000_000,
     optionPoolShares: 2_000_000,
     optionPoolStrike: 0,
+    safes: [],
+    notes: [],
   },
   exit: 120_000_000,
-  tax: { ...DEFAULT_TAX_PARAMS },
+  deal: { cash: 0, transactionFees: 0, escrowRate: 0 },
+  tax: { ...DEFAULT_TAX_PROFILE },
   bond: {
     price: 96.5,
     face: 100,
@@ -102,9 +118,18 @@ const bool = (x: unknown, fallback: boolean): boolean => (typeof x === 'boolean'
 function oneOf<T extends string | number>(x: unknown, options: readonly T[], fallback: T): T {
   return options.find((o) => o === x) ?? fallback;
 }
+function list<T>(x: unknown, parse: (v: unknown, i: number) => T | null, fallback: T[]): T[] {
+  if (!Array.isArray(x)) return fallback;
+  return x
+    .slice(0, MAX_ROWS)
+    .map(parse)
+    .filter((v): v is T => v !== null);
+}
 
 const GRANT_TYPES: readonly GrantType[] = ['ISO', 'NSO', 'RSU'];
 const DAY_COUNTS: readonly DayCount[] = ['30/360', 'ACT/365', 'ACT/360'];
+const STATES: readonly StateId[] = ['none', 'CA', 'NY', 'NYC', 'MA', 'NJ', 'custom'];
+const STATUSES: readonly FilingStatus[] = ['single', 'mfj'];
 const MAX_ROWS = 12;
 
 function parseGrant(x: unknown, d: Grant): Grant {
@@ -116,6 +141,12 @@ function parseGrant(x: unknown, d: Grant): Grant {
   };
   if (isObj(x.heldLongTerm))
     g.heldLongTerm = { fmvAtAcquisition: num(x.heldLongTerm.fmvAtAcquisition, 0) };
+  if (typeof x.yearsHeld === 'number') g.yearsHeld = num(x.yearsHeld, 5);
+  if (isObj(x.qsbs))
+    g.qsbs = {
+      eligible: bool(x.qsbs.eligible, false),
+      issuedAfterJuly4_2025: bool(x.qsbs.issuedAfterJuly4_2025, false),
+    };
   return g;
 }
 
@@ -142,41 +173,72 @@ function parseSeries(x: unknown, i: number): PreferredSeries | null {
     seniorityRank: num(x.seniorityRank, 1),
   };
   if (typeof x.participationCap === 'number') p.participationCap = num(x.participationCap, 0);
+  if (isObj(x.cumulativeDividend))
+    p.cumulativeDividend = {
+      rate: num(x.cumulativeDividend.rate, 0),
+      years: num(x.cumulativeDividend.years, 0),
+      compounding: bool(x.cumulativeDividend.compounding, false),
+    };
   return p;
+}
+
+function parseSafe(x: unknown, i: number): Safe | null {
+  if (!isObj(x)) return null;
+  const s: Safe = { name: str(x.name, `SAFE ${i + 1}`), investment: num(x.investment, 0) };
+  if (typeof x.valuationCap === 'number') s.valuationCap = num(x.valuationCap, 1);
+  if (typeof x.discount === 'number') s.discount = num(x.discount, 0);
+  if (typeof x.seniorityRank === 'number') s.seniorityRank = num(x.seniorityRank, 1);
+  return s;
+}
+
+function parseNote(x: unknown, i: number): ConvertibleNote | null {
+  if (!isObj(x)) return null;
+  const n: ConvertibleNote = {
+    name: str(x.name, `Note ${i + 1}`),
+    principal: num(x.principal, 0),
+    interestRate: num(x.interestRate, 0),
+    yearsAccrued: num(x.yearsAccrued, 0),
+  };
+  if (typeof x.valuationCap === 'number') n.valuationCap = num(x.valuationCap, 1);
+  if (typeof x.repaymentMultiple === 'number') n.repaymentMultiple = num(x.repaymentMultiple, 1);
+  return n;
 }
 
 function parseCap(x: unknown, d: CapTable): CapTable {
   if (!isObj(x)) return d;
-  const cap: CapTable = {
-    debt: Array.isArray(x.debt)
-      ? x.debt
-          .slice(0, MAX_ROWS)
-          .map(parseDebt)
-          .filter((v): v is DebtTranche => v !== null)
-      : d.debt,
-    preferred: Array.isArray(x.preferred)
-      ? x.preferred
-          .slice(0, MAX_ROWS)
-          .map(parseSeries)
-          .filter((v): v is PreferredSeries => v !== null)
-      : d.preferred,
+  return {
+    debt: list(x.debt, parseDebt, d.debt),
+    preferred: list(x.preferred, parseSeries, d.preferred),
     commonShares: num(x.commonShares, d.commonShares),
     optionPoolShares: num(x.optionPoolShares, d.optionPoolShares),
+    optionPoolStrike: num(x.optionPoolStrike, d.optionPoolStrike ?? 0),
+    safes: list(x.safes, parseSafe, []),
+    notes: list(x.notes, parseNote, []),
   };
-  cap.optionPoolStrike = num(x.optionPoolStrike, d.optionPoolStrike ?? 0);
-  return cap;
 }
 
-function parseTax(x: unknown, d: TaxParams): TaxParams {
+function parseTax(x: unknown, d: TaxProfile): TaxProfile {
+  if (!isObj(x)) return d;
+  const t: TaxProfile = {
+    filingStatus: oneOf(x.filingStatus, STATUSES, d.filingStatus),
+    wages: num(x.wages, d.wages),
+    state: oneOf(x.state, STATES, d.state),
+  };
+  if (isObj(x.customState))
+    t.customState = {
+      ordinaryRate: num(x.customState.ordinaryRate, 0),
+      capitalGainsRate: num(x.customState.capitalGainsRate, 0),
+      qsbsConforms: bool(x.customState.qsbsConforms, true),
+    };
+  return t;
+}
+
+function parseDeal(x: unknown, d: DealInputs): DealInputs {
   if (!isObj(x)) return d;
   return {
-    ordinaryRate: num(x.ordinaryRate, d.ordinaryRate),
-    ltcgRate: num(x.ltcgRate, d.ltcgRate),
-    niitRate: num(x.niitRate, d.niitRate),
-    amtRate: num(x.amtRate, d.amtRate),
-    amtExemption: num(x.amtExemption, d.amtExemption),
-    stateRate: num(x.stateRate, d.stateRate),
-    payrollRate: num(x.payrollRate, d.payrollRate),
+    cash: Math.max(0, num(x.cash, d.cash)),
+    transactionFees: Math.max(0, num(x.transactionFees, d.transactionFees)),
+    escrowRate: Math.min(1, Math.max(0, num(x.escrowRate, d.escrowRate))),
   };
 }
 
@@ -204,21 +266,22 @@ export function decodeScenario(encoded: string, base: Scenario = DEFAULT_SCENARI
   } catch {
     return { ok: false, reason: 'The link is malformed.' };
   }
-  if (!isObj(raw) || raw.v !== 1)
-    return { ok: false, reason: 'The link is from an unsupported version.' };
+  if (!isObj(raw) || raw.v !== 2)
+    return { ok: false, reason: 'The link is from an older or unsupported version.' };
   const scenario: Scenario = {
-    v: 1,
+    v: 2,
     tab: oneOf(raw.tab, ['equity', 'fixed'] as const, base.tab),
     grant: parseGrant(raw.grant, base.grant),
     cap: parseCap(raw.cap, base.cap),
     exit: Math.max(0, num(raw.exit, base.exit)),
+    deal: parseDeal(raw.deal, base.deal),
     tax: parseTax(raw.tax, base.tax),
     bond: parseBond(raw.bond, base.bond),
   };
   const issues = [
     ...validateCapTable(scenario.cap),
     ...validateGrant(scenario.grant),
-    ...validateTaxParams(scenario.tax),
+    ...validateTaxProfile(scenario.tax),
   ];
   if (issues.length > 0)
     return { ok: false, reason: `The link contains invalid values (${issues[0]?.path}).` };

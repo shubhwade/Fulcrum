@@ -27,8 +27,34 @@ describe('scenario URL encoding', () => {
       seniorityRank: 1,
     });
     s.tab = 'fixed';
+    s.grant.yearsHeld = 4;
+    s.grant.qsbs = { eligible: true, issuedAfterJuly4_2025: true };
+    s.cap.safes = [{ name: 'Seed', investment: 500_000, valuationCap: 8_000_000 }];
+    s.cap.notes = [
+      {
+        name: 'Bridge',
+        principal: 250_000,
+        interestRate: 0.06,
+        yearsAccrued: 1,
+        valuationCap: 9_000_000,
+      },
+    ];
+    s.tax = {
+      filingStatus: 'mfj',
+      wages: 350_000,
+      state: 'custom',
+      customState: { ordinaryRate: 0.05, capitalGainsRate: 0.07, qsbsConforms: false },
+    };
+    s.deal = { cash: 2_000_000, transactionFees: 1_500_000, escrowRate: 0.1 };
     const r = scenarioFromHash(hashForScenario(s));
     expect(r).toEqual({ ok: true, scenario: s });
+  });
+
+  it('rejects links from the previous scenario version', () => {
+    const old = { ...DEFAULT_SCENARIO, v: 1 };
+    expect(decodeScenario(encodeScenario(old as unknown as typeof DEFAULT_SCENARIO)).ok).toBe(
+      false,
+    );
   });
 
   it('rejects garbage and invalid values', () => {

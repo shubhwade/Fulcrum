@@ -4,13 +4,9 @@ import dynamic from 'next/dynamic';
 
 function Skeleton() {
   return (
-    <div
-      className="mx-auto max-w-[90rem] px-5 py-28 sm:px-8"
-      aria-busy="true"
-      aria-label="Loading calculator"
-    >
-      <div className="h-24 w-2/3 animate-pulse rounded-2xl bg-panel" />
-      <div className="mt-16 h-[36rem] animate-pulse rounded-2xl bg-panel" />
+    <div className="px-5 py-28 sm:px-8" aria-busy="true" aria-label="Loading calculator">
+      <div className="frame h-24 animate-pulse bg-panel" />
+      <div className="frame mt-16 h-[36rem] animate-pulse bg-panel" />
     </div>
   );
 }

@@ -3,6 +3,8 @@
 import {
   accruedInterest,
   bondPrice,
+  convexity,
+  dv01,
   currentYield,
   macaulayDuration,
   modifiedDuration,
@@ -41,6 +43,8 @@ type Result =
       cy: number;
       modDur: number;
       macDur: number;
+      cvx: number;
+      dv: number;
       accrued: number | null;
       accruedError: string | null;
     }
@@ -91,6 +95,8 @@ export function FixedIncomePanel({
         cy: currentYield(bond.price, bond.face, bond.couponRate),
         modDur: modifiedDuration(y, bond.face, bond.couponRate, bond.periods, bond.freq),
         macDur: macaulayDuration(y, bond.face, bond.couponRate, bond.periods, bond.freq),
+        cvx: convexity(y, bond.face, bond.couponRate, bond.periods, bond.freq),
+        dv: dv01(y, bond.face, bond.couponRate, bond.periods, bond.freq),
         accrued,
         accruedError,
       };
@@ -149,7 +155,7 @@ export function FixedIncomePanel({
             set({ freq, periods: Math.max(1, Math.round(years * freq)) });
           }}
         />
-        <fieldset className="rounded-2xl border border-line p-5">
+        <fieldset className="border border-line p-5">
           <legend className="label px-2 text-text">
             <Term term="accrued interest">Accrued interest</Term>
           </legend>
@@ -206,7 +212,7 @@ export function FixedIncomePanel({
               Buying at {bond.price} and holding to maturity, with coupons reinvested at the same
               rate.
             </p>
-            <div className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-4">
+            <div className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-3">
               <Stat
                 label={<Term term="current yield">Current yield</Term>}
                 value={formatPct(result.cy, 3)}
@@ -226,8 +232,14 @@ export function FixedIncomePanel({
                 value={result.accrued !== null ? (bond.price + result.accrued).toFixed(4) : 'n/a'}
                 hint="clean + accrued"
               />
+              <Stat label="Convexity" value={result.cvx.toFixed(3)} hint="years²" />
+              <Stat
+                label="DV01"
+                value={result.dv.toFixed(4)}
+                hint={`per ${bond.face} face, per 1bp`}
+              />
             </div>
-            <figure className="mt-14">
+            <figure className="paper mt-14 border border-line p-5 sm:p-7">
               <figcaption className="label mb-4 flex justify-between">
                 <span>Price vs yield</span>
                 <span className="text-accent">● your bond</span>
@@ -261,7 +273,7 @@ export function FixedIncomePanel({
                       cursor={{ stroke: 'var(--line-2)' }}
                       content={({ active, payload }) =>
                         active && payload?.[0] ? (
-                          <div className="mono tabular rounded-lg border border-line-2 bg-panel-2 px-3 py-2 text-xs text-text shadow-2xl">
+                          <div className="mono tabular border border-line-2 bg-panel-2 px-3 py-2 text-xs text-text shadow-2xl">
                             {Number(payload[0].payload.y).toFixed(2)}% →{' '}
                             {Number(payload[0].payload.price).toFixed(2)}
                           </div>
@@ -271,8 +283,8 @@ export function FixedIncomePanel({
                     <Line
                       type="monotone"
                       dataKey="price"
-                      stroke="var(--d2)"
-                      strokeWidth={1.6}
+                      stroke="var(--d4)"
+                      strokeWidth={1.8}
                       dot={false}
                       isAnimationActive={false}
                     />

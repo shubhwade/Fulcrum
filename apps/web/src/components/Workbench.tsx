@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useScenario } from '@/lib/useScenario';
 import { FixedIncomePanel } from './FixedIncomePanel';
 import { Instrument } from './Instrument';
+import { Methodology } from './site/Methodology';
 import { SectionHead } from './site/SectionHead';
 
 /** The interactive part of the page. Its state lives in the URL fragment, so it is client-only. */
@@ -28,79 +29,87 @@ export default function Workbench() {
         id="instrument"
         tabIndex={-1}
         aria-labelledby="instrument-h"
-        className="mx-auto max-w-[90rem] px-5 py-28 outline-none sm:px-8 lg:py-36"
+        className="border-b border-line outline-none"
       >
-        <SectionHead
-          id="instrument-h"
-          n="06"
-          tag="The instrument"
-          title={
-            <>
-              Now, <span className="text-accent">your</span> numbers.
-            </>
-          }
-          body={
-            <>
+        <div className="frame">
+          <SectionHead
+            id="instrument-h"
+            n="02"
+            tag="The instrument"
+            title={
+              <>
+                Now, <em className="text-accent italic">your</em> numbers.
+              </>
+            }
+            body={
               <p>
-                Three inputs and an exit. Everything else has a sensible default and waits behind
-                Advanced.
+                Your grant, a minimal cap table and your tax profile. Everything else has a sensible
+                default and waits behind Advanced.
               </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={copyLink}
-                  className="inline-flex h-10 items-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-ink transition-transform hover:-translate-y-0.5"
-                >
+            }
+            aside={
+              <div className="flex flex-wrap gap-3">
+                <button type="button" onClick={copyLink} className="btn btn-solid">
                   {copied ? 'Link copied' : 'Copy shareable link'}
+                  <span className="btn-icon" aria-hidden="true">
+                    ⧉
+                  </span>
                 </button>
-                <button
-                  type="button"
-                  onClick={reset}
-                  className="inline-flex h-10 items-center rounded-full border border-line-2 px-5 text-sm text-muted transition-colors hover:text-text"
-                >
+                <button type="button" onClick={reset} className="btn">
                   Reset
+                  <span className="btn-icon" aria-hidden="true">
+                    ↺
+                  </span>
                 </button>
               </div>
-            </>
-          }
-        />
-        {notice && (
-          <div
-            role="status"
-            className="mb-10 flex items-start justify-between gap-4 border-l-2 border-danger py-1 pl-4 text-sm text-text"
-          >
-            <span>{notice}</span>
-            <button type="button" onClick={dismissNotice} className="text-xs text-muted underline">
-              Dismiss
-            </button>
-          </div>
-        )}
-        <Instrument scenario={scenario} update={update} />
+            }
+          />
+          {notice && (
+            <div
+              role="status"
+              className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 text-sm text-text sm:px-8"
+            >
+              <span className="border-l-2 border-danger pl-3">{notice}</span>
+              <button type="button" onClick={dismissNotice} className="label underline">
+                Dismiss
+              </button>
+            </div>
+          )}
+          <Instrument scenario={scenario} update={update} />
+        </div>
       </section>
+
+      <Methodology />
 
       <section
         id="fixed-income"
         tabIndex={-1}
         aria-labelledby="fi-h"
-        className="border-t border-line outline-none"
+        className="border-b border-line outline-none"
       >
-        <div className="mx-auto max-w-[90rem] px-5 py-28 sm:px-8 lg:py-36">
+        <div className="frame">
           <SectionHead
             id="fi-h"
-            n="07"
+            n="04"
             tag="Fixed income"
-            title={<>And for the debt side.</>}
+            title={
+              <>
+                And for the <em className="text-accent italic">debt</em> side.
+              </>
+            }
             body={
               <p>
-                Price a bond or note: yield to maturity, current yield, duration and accrued
-                interest.
+                Price a bond or note: yield to maturity, current yield, duration, convexity, DV01
+                and accrued interest.
               </p>
             }
           />
-          <FixedIncomePanel
-            bond={scenario.bond}
-            onChange={(bond) => update((s) => ({ ...s, bond }))}
-          />
+          <div className="px-5 py-12 sm:px-8">
+            <FixedIncomePanel
+              bond={scenario.bond}
+              onChange={(bond) => update((s) => ({ ...s, bond }))}
+            />
+          </div>
         </div>
       </section>
     </MotionConfig>

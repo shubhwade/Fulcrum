@@ -72,3 +72,15 @@ export {
   type AccruedInterestInput,
   type DayCount,
 } from './fixedIncome';
+export {
+  applyFinancing,
+  type Conversion,
+  type FinancingResult,
+  type FinancingRound,
+} from './financing';
+export {
+  exitDistribution,
+  normalQuantile,
+  type DistributionResult,
+  type ExitAssumption,
+} from './distribution';

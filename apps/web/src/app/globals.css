@@ -155,7 +155,7 @@ body::before {
   --color-danger: var(--danger);
   --font-sans: 'Libre Franklin Variable', 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'Fragment Mono', ui-monospace, Menlo, monospace;
-  --font-serif: 'Bodoni Moda Variable', 'Didot', 'Bodoni 72', Georgia, serif;
+  --font-display: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
 }
 
 html {
@@ -181,29 +181,28 @@ body {
 
 /* ---------- Type ---------- */
 .display {
-  font-family: var(--font-serif);
-  font-weight: 460;
-  font-optical-sizing: none;
-  font-variation-settings: 'opsz' 28;
-  letter-spacing: -0.02em;
-  line-height: 0.98;
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1;
   font-variant-numeric: lining-nums;
 }
 .headline {
-  font-family: var(--font-serif);
-  font-weight: 460;
-  font-optical-sizing: none;
-  font-variation-settings: 'opsz' 20;
-  letter-spacing: -0.015em;
+  font-family: var(--font-display);
+  font-stretch: 118%;
+  font-weight: 500;
+  letter-spacing: -0.02em;
   line-height: 1.08;
   font-variant-numeric: lining-nums;
 }
 .mega {
-  font-family: var(--font-sans);
-  font-weight: 800;
-  letter-spacing: -0.062em;
-  line-height: 0.86;
-  font-variant-numeric: lining-nums;
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 0.92;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 .figure {
   font-family: var(--font-sans);
@@ -394,7 +393,8 @@ input::-webkit-inner-spin-button {
 
 /* ---------- Docs prose ---------- */
 .prose-doc h2 {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
+  font-stretch: 118%;
   font-size: 1.75rem;
   font-weight: 400;
   letter-spacing: -0.015em;

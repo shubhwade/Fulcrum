@@ -13,9 +13,22 @@ import {
   ytm,
   type GrantOutcome,
 } from '@fulcrum/engine';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+} from 'framer-motion';
 import Link from 'next/link';
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { DEMO_CAP, demo } from '@/lib/demo';
 import { formatCompactUSD, formatPct, formatUSD, formatUSDCents } from '@/lib/format';
 import { SectionHead } from './SectionHead';
@@ -72,7 +85,7 @@ function ConversionFig() {
       </div>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full"
+        className="h-auto max-h-[38svh] w-full"
         role="img"
         aria-label="Series A takes its $20M preference until a $54M exit, then converts to common."
       >
@@ -443,10 +456,48 @@ const ITEMS: Item[] = [
   },
 ];
 
+const DESKTOP = '(min-width: 1024px)';
+const subscribeDesktop = (cb: () => void): (() => void) => {
+  const mq = window.matchMedia(DESKTOP);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+
+/**
+ * Pinned, scroll-driven capabilities index (desktop): the section sticks while each of the
+ * six items takes an equal share of the scroll. The list highlights the current item with
+ * a progress line and the figure swaps. Clicking an item scrolls to its position. On small
+ * screens and under reduced motion it is a plain click-through list.
+ */
 export function Capabilities() {
-  const [active, setActive] = useState(0);
   const id = useId();
+  const reduce = useReducedMotion();
+  const desktop = useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP).matches,
+    () => false,
+  );
+  const pinned = desktop && !reduce;
+  const track = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: track, offset: ['start start', 'end end'] });
+  const [scrollP, setScrollP] = useState(0);
+  useMotionValueEvent(scrollYProgress, 'change', (v) =>
+    setScrollP(Math.min(0.9999, Math.max(0, v))),
+  );
+  const [clicked, setClicked] = useState(0);
+  const N = ITEMS.length;
+  const active = pinned ? Math.min(N - 1, Math.floor(scrollP * N)) : clicked;
+  const sub = pinned ? scrollP * N - active : 1;
   const item = ITEMS[active] ?? ITEMS[0];
+
+  const go = (i: number): void => {
+    const el = track.current;
+    if (pinned && el) {
+      const top = window.scrollY + el.getBoundingClientRect().top;
+      const span = el.offsetHeight - (window.innerHeight - 64);
+      window.scrollTo({ top: top + ((i + 0.5) / N) * span, behavior: 'smooth' });
+    } else setClicked(i);
+  };
   const onKey = (e: KeyboardEvent, i: number): void => {
     const dir =
       e.key === 'ArrowDown' || e.key === 'ArrowRight'
@@ -456,8 +507,8 @@ export function Capabilities() {
           : 0;
     if (!dir) return;
     e.preventDefault();
-    const next = (i + dir + ITEMS.length) % ITEMS.length;
-    setActive(next);
+    const next = (i + dir + N) % N;
+    go(next);
     document.getElementById(`${id}-tab-${next}`)?.focus();
   };
 
@@ -480,84 +531,99 @@ export function Capabilities() {
           }
           body={
             <p>
-              Every figure below is computed live by the same open-source engine that powers the
-              calculator.
+              Scroll through six things the engine computes. Every figure is live, from the same
+              open-source engine that powers the calculator.
             </p>
           }
         />
-        <div className="grid lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <div ref={track} className={pinned ? 'relative h-[480svh]' : 'relative'}>
           <div
-            role="tablist"
-            aria-orientation="vertical"
-            aria-label="Capabilities"
-            className="border-b border-line lg:border-r lg:border-b-0"
+            className={
+              pinned
+                ? 'sticky top-16 grid h-[calc(100svh-4rem)] grid-cols-[minmax(0,4fr)_minmax(0,8fr)] overflow-hidden'
+                : 'grid lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]'
+            }
           >
-            {ITEMS.map((it, i) => {
-              const on = i === active;
-              return (
-                <button
-                  key={it.key}
-                  id={`${id}-tab-${i}`}
-                  role="tab"
-                  type="button"
-                  aria-selected={on}
-                  aria-controls={`${id}-panel`}
-                  tabIndex={on ? 0 : -1}
-                  onClick={() => setActive(i)}
-                  onKeyDown={(e) => onKey(e, i)}
-                  className={`relative flex w-full items-center gap-4 border-b border-line px-5 py-5 text-left transition-colors last:border-b-0 sm:px-8 ${on ? 'bg-panel' : 'hover:bg-panel/60'}`}
-                >
-                  {on && (
-                    <motion.span
-                      layoutId={`${id}-bar`}
-                      className="absolute inset-y-0 left-0 w-0.5 bg-accent"
-                    />
-                  )}
-                  <span
-                    className={`figure tabular w-12 shrink-0 text-3xl transition-colors ${on ? 'text-accent' : 'text-muted'}`}
+            <div
+              role="tablist"
+              aria-orientation="vertical"
+              aria-label="Capabilities"
+              className="flex flex-col border-b border-line lg:border-r lg:border-b-0"
+            >
+              {ITEMS.map((it, i) => {
+                const on = i === active;
+                const done = i < active;
+                return (
+                  <button
+                    key={it.key}
+                    id={`${id}-tab-${i}`}
+                    role="tab"
+                    type="button"
+                    aria-selected={on}
+                    aria-controls={`${id}-panel`}
+                    tabIndex={on ? 0 : -1}
+                    onClick={() => go(i)}
+                    onKeyDown={(e) => onKey(e, i)}
+                    className={`relative flex w-full flex-1 items-center gap-4 border-b border-line px-5 py-5 text-left transition-colors duration-300 last:border-b-0 sm:px-8 ${on ? 'bg-panel' : 'hover:bg-panel/60'}`}
                   >
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <span>
-                    <span className={`block text-[0.95rem] ${on ? 'text-text' : 'text-muted'}`}>
-                      {it.title}
+                    <span className="absolute inset-y-0 left-0 w-0.5 bg-line" aria-hidden="true">
+                      <span
+                        className="absolute inset-x-0 top-0 bg-accent transition-[height] duration-150"
+                        style={{
+                          height: on ? `${Math.max(0.04, sub) * 100}%` : done ? '100%' : '0%',
+                        }}
+                      />
                     </span>
-                    <span className="label mt-1 block">{it.tag}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div
-            id={`${id}-panel`}
-            role="tabpanel"
-            aria-labelledby={`${id}-tab-${active}`}
-            className="px-5 py-10 sm:px-8 lg:py-12"
-          >
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={item?.key}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.25 }}
-              >
-                <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
-                  <div className="max-w-xl">
-                    <p className="label slash">{String(active + 1).padStart(2, '0')}</p>
-                    <h3 className="headline mt-3 text-3xl text-text sm:text-4xl">{item?.title}</h3>
-                    <p className="mt-4 leading-relaxed text-muted">{item?.blurb}</p>
+                    <span
+                      className={`figure tabular w-12 shrink-0 text-3xl transition-colors duration-300 ${on ? 'text-accent' : 'text-muted'}`}
+                    >
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span>
+                      <span
+                        className={`block text-[0.95rem] transition-colors duration-300 ${on ? 'text-text' : 'text-muted'}`}
+                      >
+                        {it.title}
+                      </span>
+                      <span className="label mt-1 block">{it.tag}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              id={`${id}-panel`}
+              role="tabpanel"
+              aria-labelledby={`${id}-tab-${active}`}
+              className="overflow-hidden px-5 py-10 sm:px-8 lg:py-10"
+            >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={item?.key}
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -18 }}
+                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <div className="mb-6 flex flex-wrap items-end justify-between gap-6">
+                    <div className="max-w-xl">
+                      <p className="label slash">
+                        {String(active + 1).padStart(2, '0')} / {String(N).padStart(2, '0')}
+                      </p>
+                      <h3 className="headline mt-3 text-3xl text-text">{item?.title}</h3>
+                      <p className="mt-3 leading-relaxed text-muted">{item?.blurb}</p>
+                    </div>
+                    <Link href={item?.doc ?? '/docs'} className="btn">
+                      Method
+                      <span className="btn-icon" aria-hidden="true">
+                        →
+                      </span>
+                    </Link>
                   </div>
-                  <Link href={item?.doc ?? '/docs'} className="btn">
-                    Method
-                    <span className="btn-icon" aria-hidden="true">
-                      →
-                    </span>
-                  </Link>
-                </div>
-                {item?.figure()}
-              </motion.div>
-            </AnimatePresence>
+                  {item?.figure()}
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </div>
         </div>
       </div>

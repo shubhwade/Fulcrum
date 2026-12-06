@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://fulcrum-inky.vercel.app">
+  <a href="https://fulccrum.vercel.app">
     <img src="docs/assets/banner.jpg" alt="Fulcrum: what you actually net, after everything" width="100%" />
   </a>
 </p>
@@ -17,8 +17,8 @@
 </p>
 
 <p align="center">
-  <a href="https://fulcrum-inky.vercel.app"><strong>Live app</strong></a> ·
-  <a href="https://fulcrum-inky.vercel.app/docs"><strong>Documentation</strong></a> ·
+  <a href="https://fulccrum.vercel.app"><strong>Live app</strong></a> ·
+  <a href="https://fulccrum.vercel.app/docs"><strong>Documentation</strong></a> ·
   <a href="packages/engine/README.md"><strong>Engine API</strong></a> ·
   <a href="#accuracy"><strong>Accuracy</strong></a>
 </p>
@@ -151,7 +151,7 @@ exitDistribution(
 ```
 
 The full reference is in [`packages/engine/README.md`](packages/engine/README.md) and the
-[docs](https://fulcrum-inky.vercel.app/docs/api).
+[docs](https://fulccrum.vercel.app/docs/api).
 
 ## Accuracy
 
@@ -164,7 +164,7 @@ Correctness is the product, so it is checked three ways:
   allocations always sum exactly to the exit, payouts never fall as the exit rises, a 1× non-participating holder
   never exceeds max(preference, as-converted), and payouts are linear between breakpoints.
 
-Every tax figure is sourced: see [Tax model · Sources](https://fulcrum-inky.vercel.app/docs/tax#sources).
+Every tax figure is sourced: see [Tax model · Sources](https://fulccrum.vercel.app/docs/tax#sources).
 
 ## Project structure
 
@@ -177,7 +177,7 @@ docs/assets       logo, banner and screenshots
 
 ## Deploy and analytics
 
-The site is a static export, deployed on Vercel at **https://fulcrum-inky.vercel.app**.
+The site is a static export, deployed on Vercel at **https://fulccrum.vercel.app**.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshubhwade%2FFulcrum)
 

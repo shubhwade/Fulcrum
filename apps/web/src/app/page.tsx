@@ -3,6 +3,7 @@ import { Capabilities } from '@/components/site/Capabilities';
 import { EngineSection } from '@/components/site/EngineSection';
 import { Footer } from '@/components/site/Footer';
 import { Hero } from '@/components/site/Hero';
+import { ScrollStory } from '@/components/site/ScrollStory';
 import { Nav } from '@/components/site/Nav';
 
 export default function Home() {
@@ -17,6 +18,7 @@ export default function Home() {
       <Nav />
       <main>
         <Hero />
+        <ScrollStory />
         <Capabilities />
         <ClientWorkbench />
         <EngineSection />

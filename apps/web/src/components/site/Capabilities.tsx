@@ -31,7 +31,7 @@ interface Item {
 
 function Fig({ caption, children }: { caption: string; children: ReactNode }) {
   return (
-    <figure className="paper border border-line p-5 sm:p-7">
+    <figure className="border-t border-line-2 pt-6">
       {children}
       <figcaption className="label mt-6 border-t border-line pt-4">{caption}</figcaption>
     </figure>
@@ -471,11 +471,11 @@ export function Capabilities() {
       <div className="frame">
         <SectionHead
           id="cap-h"
-          n="01"
+          n="02"
           tag="What it computes"
           title={
             <>
-              One engine for the whole <em className="text-accent italic">stack.</em>
+              One engine for the whole <span className="text-accent">stack.</span>
             </>
           }
           body={
@@ -514,7 +514,7 @@ export function Capabilities() {
                     />
                   )}
                   <span
-                    className={`mono tabular grid h-8 w-8 shrink-0 place-items-center rounded-full border text-xs ${on ? 'border-accent text-accent' : 'border-line-2 text-muted'}`}
+                    className={`figure tabular w-12 shrink-0 text-3xl transition-colors ${on ? 'text-accent' : 'text-muted'}`}
                   >
                     {String(i + 1).padStart(2, '0')}
                   </span>

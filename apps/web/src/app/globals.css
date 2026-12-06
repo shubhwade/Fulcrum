@@ -198,6 +198,13 @@ body {
   line-height: 1.08;
   font-variant-numeric: lining-nums;
 }
+.mega {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -0.062em;
+  line-height: 0.86;
+  font-variant-numeric: lining-nums;
+}
 .figure {
   font-family: var(--font-sans);
   font-weight: 300;
@@ -302,6 +309,18 @@ body {
 }
 .blink {
   animation: blink 2.4s ease-in-out infinite;
+}
+
+@keyframes scroll-cue {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(300%);
+  }
+}
+.scroll-cue {
+  animation: scroll-cue 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -60,11 +60,11 @@ export function EngineSection() {
       <div className="frame">
         <SectionHead
           id="engine-h"
-          n="05"
+          n="06"
           tag="Open source"
           title={
             <>
-              The engine is <em className="text-accent italic">yours</em> too.
+              The engine is <span className="text-accent">yours</span> too.
             </>
           }
           body={

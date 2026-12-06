@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { BRAND } from '@fulcrum/brand';
 import '@fontsource-variable/bodoni-moda/opsz.css';
-import '@fontsource-variable/bodoni-moda/opsz-italic.css';
 import '@fontsource-variable/libre-franklin/index.css';
 import '@fontsource/fragment-mono/400.css';
 import { SiteAnalytics } from '@/components/SiteAnalytics';

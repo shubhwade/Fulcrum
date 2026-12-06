@@ -13,7 +13,7 @@ export function Footer() {
             <MaskLines
               lines={[
                 <>
-                  Know your <em className="text-accent italic">number.</em>
+                  Know your <span className="text-accent">number.</span>
                 </>,
               ]}
             />

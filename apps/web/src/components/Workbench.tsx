@@ -34,11 +34,11 @@ export default function Workbench() {
         <div className="frame">
           <SectionHead
             id="instrument-h"
-            n="02"
+            n="03"
             tag="The instrument"
             title={
               <>
-                Now, <em className="text-accent italic">your</em> numbers.
+                Now, <span className="text-accent">your</span> numbers.
               </>
             }
             body={
@@ -90,11 +90,11 @@ export default function Workbench() {
         <div className="frame">
           <SectionHead
             id="fi-h"
-            n="04"
+            n="05"
             tag="Fixed income"
             title={
               <>
-                And for the <em className="text-accent italic">debt</em> side.
+                And for the <span className="text-accent">debt</span> side.
               </>
             }
             body={

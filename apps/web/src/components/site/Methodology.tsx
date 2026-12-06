@@ -44,11 +44,11 @@ export function Methodology() {
       <div className="frame">
         <SectionHead
           id="method-h"
-          n="03"
+          n="04"
           tag="Methodology"
           title={
             <>
-              Built like it will be <em className="text-accent italic">audited.</em>
+              Built like it will be <span className="text-accent">audited.</span>
             </>
           }
           body={

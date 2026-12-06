@@ -54,7 +54,7 @@ function Stat({ label, value, hint }: { label: ReactNode; value: string; hint?: 
   return (
     <div className="border-t border-line pt-4">
       <p className="label">{label}</p>
-      <p className="headline tabular mt-3 text-3xl text-text sm:text-4xl">{value}</p>
+      <p className="figure tabular mt-3 text-3xl text-text sm:text-4xl">{value}</p>
       {hint && <p className="mono mt-2 text-xs text-muted">{hint}</p>}
     </div>
   );
@@ -205,7 +205,7 @@ export function FixedIncomePanel({
             <p className="label">
               <Term term="ytm">Yield to maturity</Term>
             </p>
-            <p className="display tabular mt-3 text-[clamp(4rem,10vw,8.5rem)] text-accent">
+            <p className="figure tabular mt-3 text-[clamp(4rem,10vw,8.5rem)] text-accent">
               {formatPct(result.y, 3)}
             </p>
             <p className="mt-3 max-w-xl text-muted">

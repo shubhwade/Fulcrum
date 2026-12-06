@@ -2,7 +2,8 @@
 
 import { MotionConfig, motion } from 'framer-motion';
 import Link from 'next/link';
-import { AsciiCascade } from './AsciiCascade';
+import { MaskLines } from '../Motion';
+import { HeroStack } from './HeroStack';
 import { scrollToId } from './Nav';
 
 const rise = {
@@ -30,30 +31,34 @@ export function Hero() {
               Capital-stack outcome engine
             </motion.p>
             <div>
-              <motion.h1
-                initial="hidden"
-                animate="show"
-                custom={1}
-                variants={rise}
-                className="display text-[clamp(3.2rem,7.4vw,6.6rem)] text-text"
-              >
-                What you actually <em className="text-accent italic">net</em>, after everything.
-              </motion.h1>
+              <h1 className="display text-[clamp(3.2rem,7vw,6.4rem)] text-text">
+                <MaskLines
+                  immediate
+                  delay={0.1}
+                  lines={[
+                    'What you',
+                    <>
+                      actually <em className="text-accent italic">net</em>,
+                    </>,
+                    'after everything.',
+                  ]}
+                />
+              </h1>
               <motion.p
                 initial="hidden"
                 animate="show"
-                custom={2}
+                custom={4}
                 variants={rise}
                 className="mt-8 max-w-[34rem] text-[1.05rem] leading-relaxed text-muted"
               >
                 Debt, liquidation preferences, SAFEs and notes, conversion and participation caps,
                 then 2026 federal and state tax with AMT, NIIT and QSBS. Solved exactly for any exit
-                value, in your browser. Nothing leaves it.
+                value, in your browser. Your numbers never leave it.
               </motion.p>
               <motion.div
                 initial="hidden"
                 animate="show"
-                custom={3}
+                custom={5}
                 variants={rise}
                 className="mt-10 flex flex-wrap gap-3"
               >
@@ -85,7 +90,7 @@ export function Hero() {
               {[
                 ['Tax year', '2026'],
                 ['Tests', '72 + fuzz'],
-                ['Network calls', '0'],
+                ['Inputs sent', '0'],
               ].map(([k, v]) => (
                 <div key={k}>
                   <dt className="label">{k}</dt>
@@ -94,17 +99,11 @@ export function Hero() {
               ))}
             </motion.dl>
           </div>
-          <figure className="paper relative flex flex-col border-t border-line lg:border-t-0">
-            <div className="relative min-h-[26rem] flex-1">
-              <AsciiCascade className="absolute inset-0 h-full w-full" />
-            </div>
-            <figcaption className="flex items-center justify-between gap-4 border-t border-line px-5 py-4 sm:px-8">
-              <span className="label">fig. 01 — proceeds falling through the stack</span>
-              <span className="label flex items-center gap-2">
-                <span className="blink h-1.5 w-1.5 bg-accent" aria-hidden="true" />
-                live
-              </span>
-            </figcaption>
+          <figure
+            className="paper relative border-t border-line lg:border-t-0"
+            aria-label="Animated demonstration: an exit value sweeping through the capital stack"
+          >
+            <HeroStack />
           </figure>
         </div>
       </section>

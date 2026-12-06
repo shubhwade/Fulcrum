@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Counter, Reveal } from '../Motion';
 import { SectionHead } from './SectionHead';
 
 const CARDS = [
@@ -29,7 +30,7 @@ const FACTS: [string, string][] = [
   ['72', 'unit & golden tests'],
   ['2,400+', 'fuzzed cap tables checked for linearity'],
   ['$0.00', 'rounding drift, ever'],
-  ['0', 'network requests'],
+  ['0', 'inputs ever sent anywhere'],
 ];
 
 export function Methodology() {
@@ -67,22 +68,23 @@ export function Methodology() {
         />
         <div className="grid md:grid-cols-3">
           {CARDS.map((c, i) => (
-            <article
-              key={c.n}
-              className={`flex flex-col justify-between gap-10 border-b border-line px-5 py-10 sm:px-8 md:border-b-0 ${i < 2 ? 'md:border-r' : ''}`}
-            >
-              <div>
-                <p className="label slash">{c.n}</p>
-                <h3 className="headline mt-4 text-2xl text-text">{c.title}</h3>
-                <p className="mt-4 text-sm leading-relaxed text-muted">{c.body}</p>
-              </div>
-              <Link
-                href={c.href}
-                className="label inline-flex items-center gap-2 text-text hover:text-accent"
+            <Reveal key={c.n} delay={i * 0.08} className="h-full">
+              <article
+                className={`flex h-full flex-col justify-between gap-10 border-b border-line px-5 py-10 sm:px-8 md:border-b-0 ${i < 2 ? 'md:border-r' : ''}`}
               >
-                {c.cta} <span aria-hidden="true">→</span>
-              </Link>
-            </article>
+                <div>
+                  <p className="label slash">{c.n}</p>
+                  <h3 className="headline mt-4 text-2xl text-text">{c.title}</h3>
+                  <p className="mt-4 text-sm leading-relaxed text-muted">{c.body}</p>
+                </div>
+                <Link
+                  href={c.href}
+                  className="label inline-flex items-center gap-2 text-text hover:text-accent"
+                >
+                  {c.cta} <span aria-hidden="true">→</span>
+                </Link>
+              </article>
+            </Reveal>
           ))}
         </div>
         <dl className="paper grid grid-cols-2 border-t border-line md:grid-cols-4">
@@ -91,7 +93,9 @@ export function Methodology() {
               key={v}
               className={`border-line px-5 py-8 sm:px-8 ${i % 2 === 0 ? 'border-r' : ''} ${i < 2 ? 'border-b md:border-b-0' : ''} ${i === 1 ? 'md:border-r' : ''}`}
             >
-              <dt className="display tabular text-4xl text-text">{k}</dt>
+              <dt className="figure tabular text-4xl text-text">
+                <Counter value={k} />
+              </dt>
               <dd className="label mt-3">{v}</dd>
             </div>
           ))}

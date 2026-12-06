@@ -64,7 +64,7 @@ function ConversionFig() {
       <div className="mb-4 flex items-end justify-between gap-6">
         <div>
           <p className="label">Conversion breakpoint</p>
-          <p className="display tabular mt-1 text-5xl text-accent">{formatCompactUSD(bp)}</p>
+          <p className="figure tabular mt-1 text-5xl text-accent">{formatCompactUSD(bp)}</p>
         </div>
         <p className="mono max-w-[14rem] text-right text-xs text-muted">
           max(preference, as-converted) solved exactly
@@ -243,7 +243,7 @@ function TaxFig() {
               Net after tax
             </th>
             {cols.map((c) => (
-              <td key={c.k} className="headline tabular pt-4 text-right text-2xl text-accent">
+              <td key={c.k} className="figure tabular pt-4 text-right text-2xl text-accent">
                 {formatUSD(c.o.netAfterTax)}
               </td>
             ))}
@@ -374,7 +374,7 @@ function BondFig() {
         {stats.map(([k, v]) => (
           <div key={k} className="border-t border-line pt-3">
             <dt className="label">{k}</dt>
-            <dd className="headline tabular mt-2 text-3xl">{v}</dd>
+            <dd className="figure tabular mt-2 text-3xl">{v}</dd>
           </div>
         ))}
       </dl>

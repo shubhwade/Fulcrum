@@ -5,7 +5,7 @@ import { motion, useScroll, useSpring } from 'framer-motion';
 import Link from 'next/link';
 import type { MouseEvent } from 'react';
 import { ThemeToggle } from '../ThemeToggle';
-import { Logo } from './Logo';
+import { Wordmark } from './Logo';
 
 /**
  * In-page links scroll without touching the URL fragment, because the fragment holds the
@@ -42,11 +42,8 @@ export function Nav({ home = true }: { home?: boolean }) {
         aria-label="Primary"
         className="frame flex h-16 items-center justify-between px-5 sm:px-8"
       >
-        <Link href="/" className="flex items-center gap-2.5">
-          <Logo />
-          <span className="text-[1.05rem] font-semibold tracking-tight text-text">
-            {BRAND.name.toLowerCase()}
-          </span>
+        <Link href="/" aria-label={`${BRAND.name} home`}>
+          <Wordmark />
         </Link>
         <div className="flex items-center gap-2">
           <ul className="mr-3 hidden items-center gap-7 lg:flex">

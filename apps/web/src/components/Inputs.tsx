@@ -14,7 +14,7 @@ import {
   FEDERAL_2026,
 } from '@fulcrum/engine';
 import type { ReactNode } from 'react';
-import type { DealInputs } from '@/lib/scenario';
+import type { DealInputs, RoundInputs } from '@/lib/scenario';
 import { Disclosure } from './Disclosure';
 import { NumberField } from './NumberField';
 import { Segmented } from './Segmented';
@@ -392,16 +392,20 @@ export function AdvancedTerms({
   cap,
   grant,
   deal,
+  round,
   onCap,
   onGrant,
   onDeal,
+  onRound,
 }: {
   cap: CapTable;
   grant: Grant;
   deal: DealInputs;
+  round: RoundInputs;
   onCap: (c: CapTable) => void;
   onGrant: (g: Grant) => void;
   onDeal: (d: DealInputs) => void;
+  onRound: (r: RoundInputs) => void;
 }) {
   const setSeries = (i: number, patch: Partial<PreferredSeries>): void =>
     onCap({ ...cap, preferred: cap.preferred.map((s, k) => (k === i ? { ...s, ...patch } : s)) });
@@ -787,6 +791,49 @@ export function AdvancedTerms({
                   Acquired after 4 July 2025 (50/75/100% tiers, $15M cap)
                 </Check>
               )}
+            </>
+          )}
+        </div>
+      </Disclosure>
+
+      <Disclosure title="Next round" meta="dilution before exit">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-6">
+          <Check checked={round.enabled} onChange={(enabled) => onRound({ ...round, enabled })}>
+            Raise a priced round before the exit
+            <span className="block text-xs text-muted">
+              Pre-money includes the pool top-up and converting SAFEs/notes; the new series joins
+              the waterfall.
+            </span>
+          </Check>
+          {round.enabled && (
+            <>
+              <TextField
+                label="Round name"
+                value={round.name}
+                onChange={(name) => onRound({ ...round, name })}
+              />
+              <div />
+              <NumberField
+                label="Pre-money valuation"
+                kind="money"
+                min={1}
+                value={round.preMoney}
+                onChange={(preMoney) => onRound({ ...round, preMoney })}
+              />
+              <NumberField
+                label="Amount raised"
+                kind="money"
+                value={round.raise}
+                onChange={(raise) => onRound({ ...round, raise })}
+              />
+              <NumberField
+                label="Unissued pool after round"
+                kind="percent"
+                max={0.5}
+                value={round.targetUnissuedPool}
+                onChange={(targetUnissuedPool) => onRound({ ...round, targetUnissuedPool })}
+                hint="The option-pool shuffle"
+              />
             </>
           )}
         </div>

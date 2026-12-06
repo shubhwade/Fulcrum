@@ -38,6 +38,15 @@ export interface DealInputs {
   escrowRate: number;
 }
 
+/** A priced round raised before the exit. */
+export interface RoundInputs {
+  enabled: boolean;
+  name: string;
+  preMoney: number;
+  raise: number;
+  targetUnissuedPool: number;
+}
+
 export interface Scenario {
   v: 2;
   tab: Tab;
@@ -46,6 +55,7 @@ export interface Scenario {
   /** Headline (enterprise) value. */
   exit: number;
   deal: DealInputs;
+  round: RoundInputs;
   tax: TaxProfile;
   bond: BondInputs;
 }
@@ -74,6 +84,13 @@ export const DEFAULT_SCENARIO: Scenario = {
   },
   exit: 120_000_000,
   deal: { cash: 0, transactionFees: 0, escrowRate: 0 },
+  round: {
+    enabled: false,
+    name: 'Series B',
+    preMoney: 80_000_000,
+    raise: 20_000_000,
+    targetUnissuedPool: 0.1,
+  },
   tax: { ...DEFAULT_TAX_PROFILE },
   bond: {
     price: 96.5,
@@ -242,6 +259,17 @@ function parseDeal(x: unknown, d: DealInputs): DealInputs {
   };
 }
 
+function parseRound(x: unknown, d: RoundInputs): RoundInputs {
+  if (!isObj(x)) return d;
+  return {
+    enabled: bool(x.enabled, d.enabled),
+    name: str(x.name, d.name, 40),
+    preMoney: Math.max(1, num(x.preMoney, d.preMoney)),
+    raise: Math.max(0, num(x.raise, d.raise)),
+    targetUnissuedPool: Math.min(0.5, Math.max(0, num(x.targetUnissuedPool, d.targetUnissuedPool))),
+  };
+}
+
 function parseBond(x: unknown, d: BondInputs): BondInputs {
   if (!isObj(x)) return d;
   return {
@@ -275,6 +303,7 @@ export function decodeScenario(encoded: string, base: Scenario = DEFAULT_SCENARI
     cap: parseCap(raw.cap, base.cap),
     exit: Math.max(0, num(raw.exit, base.exit)),
     deal: parseDeal(raw.deal, base.deal),
+    round: parseRound(raw.round, base.round),
     tax: parseTax(raw.tax, base.tax),
     bond: parseBond(raw.bond, base.bond),
   };

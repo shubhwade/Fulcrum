@@ -12,11 +12,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource-variable/bodoni-moda": "^5.3.1",
+    "@fontsource-variable/libre-franklin": "^5.3.1",
+    "@fontsource/fragment-mono": "^5.3.1",
     "@fulcrum/brand": "workspace:*",
     "@fulcrum/engine": "workspace:*",
+    "@vercel/analytics": "^2.0.1",
     "framer-motion": "^15.0.0",
-    "geist": "^1.9.2",
     "next": "^16.5.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

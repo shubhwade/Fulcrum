@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  applyFinancing,
   computeBreakpoints,
   distributableProceeds,
   grantOutcome,
@@ -25,6 +26,7 @@ import {
   GrantInputs as GrantInputsRaw,
   TaxInputs as TaxInputsRaw,
 } from './Inputs';
+import { OutcomeRange } from './OutcomeRange';
 import { PayoutChart } from './PayoutChart';
 import { Bridge, StackColumn } from './StackBridge';
 
@@ -37,7 +39,23 @@ const TaxInputs = memo(TaxInputsRaw);
 const AdvancedTerms = memo(AdvancedTermsRaw);
 
 export function Instrument({ scenario, update }: { scenario: Scenario; update: Update }) {
-  const { cap, grant, exit, tax, deal } = scenario;
+  const { cap, grant, exit, tax, deal, round } = scenario;
+
+  // Optional priced round before the exit: the waterfall runs on the post-round cap table.
+  const financing = useMemo(() => {
+    if (!round.enabled) return null;
+    try {
+      return applyFinancing(cap, {
+        name: round.name,
+        preMoney: round.preMoney,
+        raise: round.raise,
+        targetUnissuedPool: round.targetUnissuedPool,
+      });
+    } catch {
+      return null;
+    }
+  }, [cap, round]);
+  const effCap = financing?.cap ?? cap;
   const reduceMotion = useReducedMotion();
 
   // Headline -> distributable proceeds. Breakpoints are found in proceeds space and shown
@@ -52,7 +70,7 @@ export function Instrument({ scenario, update }: { scenario: Scenario; update: U
   const computed = useMemo(():
     { ok: true; breakpoints: Breakpoint[] } | { ok: false; error: string } => {
     try {
-      const bps = computeBreakpoints(cap)
+      const bps = computeBreakpoints(effCap)
         .map((b) => ({ ...b, exitValue: b.exitValue - adjust }))
         .filter((b) => b.exitValue > 0);
       return { ok: true, breakpoints: bps };
@@ -63,7 +81,7 @@ export function Instrument({ scenario, update }: { scenario: Scenario; update: U
           e instanceof InvalidInputError ? (e.issues[0]?.message ?? e.message) : 'Invalid inputs.',
       };
     }
-  }, [cap, adjust]);
+  }, [effCap, adjust]);
   const breakpoints = useMemo(() => (computed.ok ? computed.breakpoints : []), [computed]);
 
   const lastBp = breakpoints.length ? (breakpoints[breakpoints.length - 1]?.exitValue ?? 0) : 0;
@@ -73,20 +91,20 @@ export function Instrument({ scenario, update }: { scenario: Scenario; update: U
 
   const outcome = useMemo((): GrantOutcome | null => {
     try {
-      return grantOutcome(cap, grant, proceeds, tax);
+      return grantOutcome(effCap, grant, proceeds, tax);
     } catch {
       return null;
     }
-  }, [cap, grant, proceeds, tax]);
+  }, [effCap, grant, proceeds, tax]);
 
   const rows = useMemo(
     () =>
       computed.ok
-        ? buildChartRows(cap, grant, max + adjust)
+        ? buildChartRows(effCap, grant, max + adjust)
             .map((r) => ({ ...r, exit: r.exit - adjust }))
             .filter((r) => r.exit >= 0)
         : [],
-    [computed.ok, cap, grant, max, adjust],
+    [computed.ok, effCap, grant, max, adjust],
   );
 
   const escrow = outcome
@@ -124,6 +142,10 @@ export function Instrument({ scenario, update }: { scenario: Scenario; update: U
   );
   const onCap = useCallback((c: Scenario['cap']) => update((s) => ({ ...s, cap: c })), [update]);
   const onTax = useCallback((t: Scenario['tax']) => update((s) => ({ ...s, tax: t })), [update]);
+  const onRound = useCallback(
+    (r: Scenario['round']) => update((s) => ({ ...s, round: r })),
+    [update],
+  );
   const onDeal = useCallback((d: Scenario['deal']) => update((s) => ({ ...s, deal: d })), [update]);
 
   const underwater = outcome && !outcome.realised && grant.type !== 'RSU';
@@ -148,9 +170,11 @@ export function Instrument({ scenario, update }: { scenario: Scenario; update: U
             cap={cap}
             grant={grant}
             deal={deal}
+            round={round}
             onCap={onCap}
             onGrant={onGrant}
             onDeal={onDeal}
+            onRound={onRound}
           />
         </section>
       </div>
@@ -162,7 +186,7 @@ export function Instrument({ scenario, update }: { scenario: Scenario; update: U
             <CountUp
               value={outcome?.netAfterTax ?? 0}
               format={formatUSD}
-              className="display tabular block text-[clamp(3.6rem,8.5vw,7.4rem)] text-text"
+              className="figure tabular block text-[clamp(3.6rem,8.5vw,7.4rem)] text-text"
             />
           </p>
           <dl className="mono tabular mt-5 grid grid-cols-2 gap-y-2 border-t border-line pt-4 text-xs sm:grid-cols-4">
@@ -182,6 +206,13 @@ export function Instrument({ scenario, update }: { scenario: Scenario; update: U
             <p className="mono mt-3 text-xs text-muted">
               Distributable proceeds {formatCompactUSD(proceeds)} (headline + cash − fees)
               {deal.escrowRate > 0 ? ` · ${formatPct(deal.escrowRate, 0)} held in escrow` : ''}
+            </p>
+          )}
+          {financing && (
+            <p className="mono mt-3 text-xs text-muted">
+              After {round.name} at {formatPrice(financing.pricePerShare)}/sh (
+              {formatCompactUSD(round.raise)} on {formatCompactUSD(round.preMoney)} pre): existing
+              holders keep {formatPct(financing.retained, 1)} of the fully diluted company
             </p>
           )}
           {underwater && (
@@ -236,6 +267,11 @@ export function Instrument({ scenario, update }: { scenario: Scenario; update: U
             {outcome && (
               <Disclosure title="Tax detail" meta="2026 · incremental">
                 <TaxDetail outcome={outcome} {...(escrow ? { escrow } : {})} />
+              </Disclosure>
+            )}
+            {outcome && (
+              <Disclosure title="Outcome range" meta="P10 · P50 · P90">
+                <OutcomeRange cap={effCap} grant={grant} profile={tax} median={proceeds} />
               </Disclosure>
             )}
             {!reduceMotion && computed.ok && (

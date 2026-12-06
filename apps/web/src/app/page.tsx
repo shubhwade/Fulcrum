@@ -4,7 +4,6 @@ import { EngineSection } from '@/components/site/EngineSection';
 import { Footer } from '@/components/site/Footer';
 import { Hero } from '@/components/site/Hero';
 import { Nav } from '@/components/site/Nav';
-import { Ticker } from '@/components/site/Ticker';
 
 export default function Home() {
   return (
@@ -18,7 +17,6 @@ export default function Home() {
       <Nav />
       <main>
         <Hero />
-        <Ticker />
         <Capabilities />
         <ClientWorkbench />
         <EngineSection />

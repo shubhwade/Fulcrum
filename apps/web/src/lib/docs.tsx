@@ -51,7 +51,8 @@ export const DOCS: DocPage[] = [
           It has two parts: <code>@fulcrum/engine</code>, a pure TypeScript library with no DOM, no
           network and no dependencies, and a browser calculator built on it. Everything runs
           locally. The scenario you build is encoded in the link after the <code>#</code>, which
-          browsers never send to a server.
+          browsers never send to a server. The site counts anonymous, cookieless page views (Vercel
+          Web Analytics) with the <code>#</code> stripped, so your inputs are never sent.
         </p>
         <h2>What it models</h2>
         <ul>
@@ -74,7 +75,6 @@ export const DOCS: DocPage[] = [
         </ul>
         <h2>What it does not</h2>
         <ul>
-          <li>Conversion of SAFEs and notes in a priced round (only at a liquidity event).</li>
           <li>Earn-outs, management carve-outs, pay-to-play and ratchets.</li>
           <li>
             Itemised deductions, credits, AMT credit carryforwards, state brackets below the top
@@ -496,6 +496,77 @@ pnpm test       # engine + web tests`}</code>
     ),
   },
   {
+    slug: 'financing',
+    title: 'Financing rounds',
+    group: 'Method',
+    summary: 'Model a priced round before the exit: price, pool shuffle, conversions, dilution.',
+    body: () => (
+      <>
+        <p>
+          <code>applyFinancing(cap, round)</code> prices a new round and returns the post-round cap
+          table, which then flows through the waterfall like any other.
+        </p>
+        <h2>Price</h2>
+        <pre>
+          <code>price = preMoney ÷ (existing fully diluted + pool top-up + conversion shares)</code>
+        </pre>
+        <p>
+          The pre-money includes the <strong>option-pool shuffle</strong> (unissued options added so
+          they equal a target share of the post-money) and the shares SAFEs and notes convert into,
+          so new money is not diluted by either. Unissued options dilute the price but are not paid
+          at an exit, so they are reported, not added to the waterfall.
+        </p>
+        <h2>Conversions</h2>
+        <ul>
+          <li>
+            Post-money SAFEs convert at the lower of cap ÷ Company Capitalization (which includes
+            the converting securities and the pool top-up) and price × (1 − discount).
+          </li>
+          <li>
+            Notes convert principal + interest at the lower of cap ÷ pre-round fully diluted and
+            price × (1 − discount).
+          </li>
+          <li>Converted instruments become 1× shadow series of the new preferred.</li>
+        </ul>
+        <p>
+          Price, pool top-up and conversion shares depend on each other, so they are solved together
+          by fixed-point iteration, converged to 1e-12. Example: $40M pre, $10M raise, a 10%
+          post-money pool on 10M shares gives a $1,428,571 top-up and a $3.50 price; new money still
+          buys exactly 20%.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: 'outcome-range',
+    title: 'Outcome range',
+    group: 'Method',
+    summary: 'P10 / P50 / P90 and the chance of receiving nothing.',
+    body: () => (
+      <>
+        <p>
+          <code>exitDistribution(cap, grant, profile, {'{ median, sigma }'})</code> treats the exit
+          value as lognormal (ln exit ~ N(ln median, σ²)), the standard model for firm values:
+          always positive, right-skewed.
+        </p>
+        <p>
+          Rather than random Monte Carlo, it evaluates the distribution at evenly spaced probability
+          midpoints q<sub>i</sub> = (i + ½) ⁄ n using an inverse normal CDF, so results are
+          deterministic and smooth. Because your after-tax net never falls as the exit rises, net
+          percentiles are the net at the matching exit percentiles.
+        </p>
+        <ul>
+          <li>
+            Expected net after tax and expected exit (median × e<sup>σ²/2</sup>).
+          </li>
+          <li>P10, P50 and P90 net, with the exits that produce them.</li>
+          <li>Probability your net is zero or less (for example, options underwater).</li>
+        </ul>
+        <p>Typical σ: 0.4 (narrow), 0.7 (moderate), 1.0 (wide).</p>
+      </>
+    ),
+  },
+  {
     slug: 'returns',
     title: 'Investor returns',
     group: 'Method',
@@ -598,6 +669,14 @@ pnpm test       # engine + web tests`}</code>
               [
                 'qsbsExclusion(gain, basis, years, postJuly2025)',
                 'QsbsResult: rate, eligible, excluded, includible',
+              ],
+              [
+                'applyFinancing(cap, round)',
+                'FinancingResult: post-round cap table, price, conversions, dilution',
+              ],
+              [
+                'exitDistribution(cap, grant, profile, assumption)',
+                'DistributionResult: expected net, P10/P50/P90, P(nothing)',
               ],
               ['distributableProceeds(terms)', 'number: headline + cash − fees'],
               ['escrowSplit(result, rate)', 'EscrowSplit[]: at close vs held back, per holder'],

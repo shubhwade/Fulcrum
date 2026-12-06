@@ -153,9 +153,9 @@ body::before {
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
   --color-danger: var(--danger);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Libre Franklin Variable', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Menlo, monospace;
+  --font-serif: 'Bodoni Moda Variable', 'Didot', 'Bodoni 72', Georgia, serif;
 }
 
 html {
@@ -169,7 +169,7 @@ body {
   background: var(--bg);
   font-family: var(--font-sans);
   font-size: 15px;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.003em;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -182,19 +182,28 @@ body {
 /* ---------- Type ---------- */
 .display {
   font-family: var(--font-serif);
-  font-weight: 360;
-  font-optical-sizing: auto;
-  letter-spacing: -0.025em;
+  font-weight: 460;
+  font-optical-sizing: none;
+  font-variation-settings: 'opsz' 28;
+  letter-spacing: -0.02em;
   line-height: 0.98;
   font-variant-numeric: lining-nums;
 }
 .headline {
   font-family: var(--font-serif);
-  font-weight: 400;
-  font-optical-sizing: auto;
+  font-weight: 460;
+  font-optical-sizing: none;
+  font-variation-settings: 'opsz' 20;
   letter-spacing: -0.015em;
   line-height: 1.08;
   font-variant-numeric: lining-nums;
+}
+.figure {
+  font-family: var(--font-sans);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 .label {
   font-family: var(--font-mono);
@@ -260,6 +269,7 @@ body {
   color: var(--accent-ink);
 }
 .btn-icon {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   display: grid;
   place-items: center;
   width: 1.75rem;
@@ -449,4 +459,8 @@ input::-webkit-inner-spin-button {
   padding: 0.6rem 0.75rem 0.6rem 0;
   color: var(--text);
   font-variant-numeric: tabular-nums;
+}
+
+.btn:hover .btn-icon {
+  transform: translateX(3px);
 }

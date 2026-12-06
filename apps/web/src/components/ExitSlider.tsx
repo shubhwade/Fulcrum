@@ -27,7 +27,7 @@ export function ExitSlider({ exit, max, breakpoints, onChange }: Props) {
           <label htmlFor={id} className="label">
             Exit value
           </label>
-          <p className="headline tabular mt-2 text-5xl text-text sm:text-6xl" aria-hidden="true">
+          <p className="figure tabular mt-2 text-5xl text-text sm:text-6xl" aria-hidden="true">
             {formatCompactUSD(exit)}
           </p>
         </div>

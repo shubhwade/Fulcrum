@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { MaskLines, Reveal } from '../Motion';
 
 export function SectionHead({
   n,
@@ -22,13 +23,13 @@ export function SectionHead({
           {n} · {tag}
         </p>
         <h2 id={id} className="display mt-6 text-[clamp(2.4rem,5vw,4.4rem)] text-text">
-          {title}
+          <MaskLines lines={[title]} />
         </h2>
       </div>
-      <div className="max-w-md lg:justify-self-end">
+      <Reveal className="max-w-md lg:justify-self-end" delay={0.15}>
         {body && <div className="text-[1rem] leading-relaxed text-muted">{body}</div>}
         {aside && <div className="mt-6">{aside}</div>}
-      </div>
+      </Reveal>
     </header>
   );
 }

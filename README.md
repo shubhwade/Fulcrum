@@ -1,151 +1,200 @@
-# Fulcrum
+<p align="center">
+  <a href="https://fulcrum-inky.vercel.app">
+    <img src="docs/assets/banner.jpg" alt="Fulcrum: what you actually net, after everything" width="100%" />
+  </a>
+</p>
 
-> **Working name, pending trademark clearance.** The display name lives in one constant,
-> [`packages/brand/src/index.ts`](packages/brand/src/index.ts); change it there and the UI and page
-> metadata follow. The npm scope `@fulcrum/*` is the only other place the name appears: rename it with a
-> find-and-replace on `@fulcrum/`.
+<p align="center">
+  <a href="https://github.com/shubhwade/Fulcrum/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/shubhwade/Fulcrum/ci.yml?style=flat-square&label=CI&labelColor=0c1a38&color=9cb4ff" /></a>
+  <a href="https://www.npmjs.com/package/@fulcrum/engine"><img alt="npm version" src="https://img.shields.io/npm/v/@fulcrum/engine?style=flat-square&label=npm&labelColor=0c1a38&color=9cb4ff" /></a>
+  <a href="https://www.npmjs.com/package/@fulcrum/engine"><img alt="npm downloads" src="https://img.shields.io/npm/dm/@fulcrum/engine?style=flat-square&label=downloads&labelColor=0c1a38&color=9cb4ff" /></a>
+  <img alt="Tests" src="https://img.shields.io/badge/tests-87%20passing-9cb4ff?style=flat-square&labelColor=0c1a38" />
+  <img alt="Dependencies" src="https://img.shields.io/badge/engine%20dependencies-0-9cb4ff?style=flat-square&labelColor=0c1a38" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-9cb4ff?style=flat-square&labelColor=0c1a38&logo=typescript&logoColor=white" />
+  <img alt="Tax year" src="https://img.shields.io/badge/tax%20year-2026-9cb4ff?style=flat-square&labelColor=0c1a38" />
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-9cb4ff?style=flat-square&labelColor=0c1a38" /></a>
+  <a href="https://github.com/shubhwade/Fulcrum/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/shubhwade/Fulcrum?style=flat-square&labelColor=0c1a38&color=9cb4ff" /></a>
+</p>
 
-Fulcrum answers one question for anyone holding equity or debt in a company:
+<p align="center">
+  <a href="https://fulcrum-inky.vercel.app"><strong>Live app</strong></a> ·
+  <a href="https://fulcrum-inky.vercel.app/docs"><strong>Documentation</strong></a> ·
+  <a href="packages/engine/README.md"><strong>Engine API</strong></a> ·
+  <a href="#accuracy"><strong>Accuracy</strong></a>
+</p>
 
-> **At a given exit value, after the debt, the preference stack and taxes, what do I actually net?**
+---
 
-The MVP is a free, no-login calculator that runs only in your browser:
+**Fulcrum** answers one question for anyone holding equity or debt in a private company:
 
-- Nothing you type is sent anywhere.
-- The scenario lives in the link's `#fragment`, which browsers never send to a server.
-- There are no cookies, no storage, no accounts and no backend.
+> **At a given exit value, after the debt, the preference stack, and taxes, what do I actually net?**
 
-The site is editorial, with an animated ASCII cascade in the hero, and hands you the instrument:
+It is a capital-stack outcome engine (`@fulcrum/engine`, pure TypeScript, zero dependencies) and a free,
+no-login calculator built on it. Everything is computed in your browser. Your scenario lives in the link after
+the `#`, which browsers never send to a server.
 
-- **Capabilities (01):** a numbered index of six live, engine-computed figures: waterfall & breakpoints, SAFEs &
-  notes, 2026 tax, QSBS, investor returns and fixed income.
-- **The instrument (02):** your grant, a minimal cap table and your tax profile (filing status, salary, state).
-  Advanced terms cover preferences, dividends, caps, SAFEs, notes, debt, holding period, QSBS and deal terms
-  (cash, fees, escrow). A capital-stack column and a gross-to-net bridge re-flow as you drag the exit, and
-  breakpoints light up as you cross them.
-- **Methodology (03), fixed income (04), open source (05)**, plus a full **docs site** at `/docs` covering method,
-  sources, API and accuracy.
+> [!NOTE]
+> Fulcrum is a planning tool, not financial, legal or tax advice. Your company's documents and your full tax
+> position always win.
 
-Design: "Ink & Banker's Blue". Near-black pages and deep banker's-blue panels with real texture (paper
-grain and engraved guilloche lines), bone-white type, a serif display face (Newsreader) and mono `//` labels.
-Charts are monochrome blue-grey by seniority, with one soft blue accent reserved for you.
+<p align="center">
+  <img src="docs/assets/hero.jpg" alt="Hero: the engine, live" width="100%" />
+</p>
 
-**Not financial, legal or tax advice.** Outputs are estimates from simplified models.
+## Contents
 
-## What's inside
+- [What it computes](#what-it-computes)
+- [Screenshots](#screenshots)
+- [Quick start](#quick-start)
+- [Engine API](#engine-api)
+- [Accuracy](#accuracy)
+- [Project structure](#project-structure)
+- [Deploy and analytics](#deploy-and-analytics)
+- [Privacy](#privacy)
+- [License](#license)
 
+## What it computes
+
+| Area                     | What Fulcrum models                                                                                                                                                                                                                                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Waterfall**            | Debt by seniority (pari passu within a level), convertible notes, preferred by rank with multiples, participation and caps, cumulative dividends, SAFEs, common and options net of strike. Each series takes the greater of its preference or its as-converted value, solved **exactly** (no iteration). |
+| **Breakpoints**          | Every exit value where behaviour changes: a tranche is repaid, a preference is covered, options come into the money, a cap binds, a series converts.                                                                                                                                                     |
+| **SAFEs & notes**        | YC post-money SAFE liquidity terms (cash-out vs conversion at cap ÷ liquidity capitalization, closed form) and capped notes with repayment multiples.                                                                                                                                                    |
+| **Financing rounds**     | A future priced round before the exit: option-pool shuffle, SAFE/note conversion at cap or discount, shadow series, dilution. Solved by fixed point.                                                                                                                                                     |
+| **Tax, 2026**            | IRS Rev. Proc. 2025-32 brackets stacked on your salary, capital-gain stacking, Form 6251 AMT with the 50% exemption phase-out, NIIT, Social Security, Medicare and Additional Medicare, QSBS (§1202, pre/post July 2025), state presets with non-conformity.                                             |
+| **Outcome range**        | Lognormal exit uncertainty evaluated at deterministic quantiles: expected net, P10/P50/P90, chance of receiving nothing.                                                                                                                                                                                 |
+| **Deal terms & returns** | Headline + cash − fees, escrow holdbacks, MOIC, IRR, XIRR.                                                                                                                                                                                                                                               |
+| **Fixed income**         | YTM, current yield, Macaulay/modified duration, convexity, DV01, accrued interest (30/360, ACT/365, ACT/360).                                                                                                                                                                                            |
+
+## Screenshots
+
+| Calculator                                                    | Documentation                                                        |
+| ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| <img src="docs/assets/calculator.jpg" alt="The calculator" /> | <img src="docs/assets/docs.jpg" alt="The tax model documentation" /> |
+
+## Quick start
+
+Requirements: **Node 22+** and **pnpm 10** (`npm install -g pnpm@10`).
+
+```bash
+git clone https://github.com/shubhwade/Fulcrum.git
 ```
-apps/web          Next.js 16 (App Router, static export) + React 19 + Tailwind 4 + Framer Motion + Recharts
-packages/engine   @fulcrum/engine: pure TypeScript calc library (no DOM, no network), npm-publish-ready
-packages/brand    @fulcrum/brand: the single product-name constant
+
+```bash
+cd Fulcrum
 ```
-
-### Features
-
-- **Equity outcome**
-  - Your grant (ISO, NSO or RSU), a minimal cap table and an exit value, with defaults so an answer shows
-    immediately.
-  - Advanced terms sit behind disclosures: multiple series, preference multiples, participation and caps,
-    seniority, debt, option-pool strike, long-term holding and every tax rate.
-- **The answer first:** "You'd net $X", counting up, then the cascade, a tier-by-tier table to the cent,
-  the tax detail, and a payouts-across-every-exit chart.
-- **Motion that explains:** water-like springs, compositor-friendly stream animation, and inputs memoised
-  so dragging stays smooth. `prefers-reduced-motion` swaps the cascade for a static Recharts chart.
-- **Fixed income:** YTM, current yield, Macaulay and modified duration, accrued interest (30/360,
-  ACT/365, ACT/360), dirty price and a price/yield curve.
-- **Shareable:** every input is encoded in the URL fragment and restored on load. Malformed links fall
-  back safely.
-- **Accessible and mobile-first:**
-  - keyboard tabs, radio groups and slider (with spoken values)
-  - announced breakpoints and hover/focus/tap glossary definitions
-  - automated axe checks pass in both themes
-- **Themes:** dark and light, with "Aurora" data colours validated for colour-vision deficiency and contrast.
-
-## Requirements
-
-- Node 22 (see `.nvmrc`)
-- pnpm 10 (`corepack enable` picks up the pinned version)
-
-## Run
 
 ```bash
 pnpm install
-pnpm dev          # http://localhost:3000
-pnpm test         # engine golden + property tests, web tests
-pnpm typecheck
-pnpm lint
-pnpm build        # builds the engine (dist/) and the static site (apps/web/out)
-pnpm verify       # everything CI runs
 ```
 
-## Engine API (summary)
+```bash
+pnpm dev
+```
 
-Full documentation is in [`packages/engine/README.md`](packages/engine/README.md).
+Open http://localhost:3000. On Windows PowerShell 5, run the commands one at a time (it does not support `&&`).
+
+| Script           | What it does                                             |
+| ---------------- | -------------------------------------------------------- |
+| `pnpm dev`       | Run the web app with hot reload                          |
+| `pnpm test`      | Engine golden, property and tax tests, plus web tests    |
+| `pnpm typecheck` | Strict TypeScript across the monorepo                    |
+| `pnpm lint`      | ESLint (typescript-eslint strict + Next.js)              |
+| `pnpm build`     | Build the engine (ESM + CJS + types) and the static site |
+| `pnpm verify`    | Everything CI runs                                       |
+
+## Engine API
+
+```bash
+npm i @fulcrum/engine
+```
 
 ```ts
 import {
-  runWaterfall, // (capTable, exitValue) -> payouts per holder, tiers, price per share
-  computeBreakpoints, // (capTable) -> exit values where any holder's behaviour changes
-  payoutCurve, // (capTable, maxExit) -> chart-ready samples incl. every breakpoint
-  grantOutcome, // (capTable, grant, exitValue, taxParams) -> gross, exercise cost, tax events, net
-  DEFAULT_TAX_PARAMS, // documented, editable US-federal estimates
-  ytm,
-  bondPrice,
-  currentYield,
-  macaulayDuration,
-  modifiedDuration,
-  accruedInterest,
+  runWaterfall,
+  computeBreakpoints,
+  grantOutcome,
+  applyFinancing,
+  exitDistribution,
 } from '@fulcrum/engine';
+
+const cap = {
+  debt: [{ name: 'Senior loan', principal: 10e6, seniority: 1 }],
+  preferred: [
+    {
+      name: 'Series A',
+      invested: 20e6,
+      shares: 5e6,
+      prefMultiple: 1,
+      participating: false,
+      seniorityRank: 1,
+    },
+  ],
+  commonShares: 5e6,
+  optionPoolShares: 1e6,
+};
+
+runWaterfall(cap, 100e6).payouts; // every holder, to the cent
+computeBreakpoints(cap); // [$10M, $30M, $54M] and what changes at each
+grantOutcome(cap, { type: 'ISO', shares: 1e5, strike: 1 }, 100e6, {
+  filingStatus: 'single',
+  wages: 200e3,
+  state: 'CA',
+}); // 2026 tax, net
+applyFinancing(cap, { name: 'Series B', preMoney: 80e6, raise: 20e6, targetUnissuedPool: 0.1 });
+exitDistribution(
+  cap,
+  { type: 'ISO', shares: 1e5, strike: 1 },
+  { filingStatus: 'single', wages: 200e3, state: 'none' },
+  { median: 100e6, sigma: 0.7 },
+);
 ```
 
-### How correctness is checked
+The full reference is in [`packages/engine/README.md`](packages/engine/README.md) and the
+[docs](https://fulcrum-inky.vercel.app/docs/api).
 
-- **Golden test, by hand, to the cent.** The cap table is a $10M senior loan, a Series A ($20M invested,
-  1x non-participating, 5M shares), 5M common and a 1M option pool. Exits tested: $8M, $25M, $30M, $40M,
-  $50M, $54M (the conversion point) and $100M. Breakpoints are exactly $10M, $30M and $54M.
-- **Property tests (fast-check):**
-  - allocations sum exactly (in cents) to the exit
-  - no payout ever falls as the exit rises
-  - a 1x non-participating holder never gets more than max(preference, as-converted)
-  - payouts are linear between consecutive breakpoints
-- **Other cases:** participation caps and their conversion points, pari passu tranches, option strikes,
-  and validation.
-- **Fixed income:** YTM of par, zero-coupon and textbook bonds within 1e-6; duration against closed
-  forms; each day-count convention.
+## Accuracy
 
-### Publishing the engine (not done yet)
+Correctness is the product, so it is checked three ways:
 
-```bash
-cd packages/engine
-pnpm publish --access public --dry-run   # runs typecheck, tests and build via prepublishOnly
+- **Hand-computed golden cases, to the cent.** For example, at a $100M exit: debt $10,000,000.00, Series A
+  $40,909,090.91, common $40,909,090.91, options $8,181,818.18. Breakpoints land exactly on $10M, $30M and $54M.
+- **An independent tax reference.** Every 2026 tax test value was re-derived with a separate implementation.
+- **Property-based tests** (fast-check) over thousands of random cap tables with SAFEs, notes and dividends:
+  allocations always sum exactly to the exit, payouts never fall as the exit rises, a 1× non-participating holder
+  never exceeds max(preference, as-converted), and payouts are linear between breakpoints.
+
+Every tax figure is sourced: see [Tax model · Sources](https://fulcrum-inky.vercel.app/docs/tax#sources).
+
+## Project structure
+
+```
+apps/web          Next.js 16 (static export) + React 19 + Tailwind 4 + Framer Motion + Recharts
+packages/engine   @fulcrum/engine: pure TypeScript, zero dependencies, npm-publish-ready
+packages/brand    the single product-name constant (rename the product in one place)
+docs/assets       logo, banner and screenshots
 ```
 
-The in-repo `exports` point at the TypeScript source for zero-build development. `publishConfig`
-rewrites them to the built `dist/` (ESM + CJS + `.d.ts`) at pack time.
+## Deploy and analytics
 
-## Deploy
+The site is a static export, deployed on Vercel at **https://fulcrum-inky.vercel.app**.
 
-The site is a fully static export, so any static host works. A `vercel.json` is included:
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshubhwade%2FFulcrum)
 
-- builds `apps/web/out`
-- sends a strict `Referrer-Policy` and other security headers
+- **Visitors and page views:** Vercel dashboard → project `fulcrum` → **Analytics** (Vercel Web Analytics,
+  cookieless).
+- **Repository traffic:** GitHub → **Insights → Traffic** (views, clones, referrers).
+- **Package downloads:** the npm badge above, once `@fulcrum/engine` is published (`pnpm publish` in
+  `packages/engine`).
 
-It has **not** been deployed. To deploy, import the repository in Vercel and keep the project root at the
-repository root, or run `vercel deploy` with the Vercel CLI.
+## Privacy
 
-## CI
+- All calculation happens in the browser; there is no backend and no database.
+- Your scenario is stored only in the URL fragment (`#s=…`), which browsers never send to servers.
+- Analytics is anonymous and cookieless, and the fragment is stripped from every event, so your inputs are
+  never sent anywhere.
 
-`.github/workflows/ci.yml` runs on every push and pull request: typecheck, lint, format check, tests and
-build.
+## License
 
-## Scope (MVP non-goals)
-
-- user accounts or a database
-- multi-company portfolios
-- real-time market data
-- multi-currency
-- SAFE and convertible-note conversion **in a priced round** (they are handled at a liquidity event)
-
-## Licence
-
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE) © Fulcrum contributors. "Fulcrum" is a working name pending trademark clearance; it lives in
+[`packages/brand`](packages/brand/src/index.ts).

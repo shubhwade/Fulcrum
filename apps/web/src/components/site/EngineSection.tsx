@@ -1,4 +1,4 @@
-import { BRAND } from '@fulcrum/brand';
+import Link from 'next/link';
 import { SectionHead } from './SectionHead';
 
 const CODE = `import { runWaterfall, computeBreakpoints, grantOutcome } from '@fulcrum/engine';
@@ -7,27 +7,23 @@ const cap = {
   debt: [{ name: 'Senior loan', principal: 10e6, seniority: 1 }],
   preferred: [{ name: 'Series A', invested: 20e6, shares: 5e6,
                 prefMultiple: 1, participating: false, seniorityRank: 1 }],
+  safes: [{ name: 'Seed SAFE', investment: 1e6, valuationCap: 40e6 }],
   commonShares: 5e6,
   optionPoolShares: 1e6,
 };
 
-runWaterfall(cap, 100e6).payouts;   // every holder, to the cent
-computeBreakpoints(cap);            // [10M, 30M, 54M] + what changes
-grantOutcome(cap, { type: 'ISO', shares: 1e5, strike: 1 }, 100e6);`;
+runWaterfall(cap, 100e6).payouts;      // every holder, to the cent
+computeBreakpoints(cap);               // where behaviour changes, and why
+grantOutcome(cap, { type: 'ISO', shares: 1e5, strike: 1 }, 100e6,
+  { filingStatus: 'single', wages: 200e3, state: 'CA' });`;
 
-const FACTS: [string, string][] = [
-  ['Exact', 'Conversion solved in closed form. No iteration, no tolerance.'],
-  ['To the cent', 'Allocations reconciled to sum exactly to the exit.'],
-  ['Tested', 'Hand-computed golden cases plus fast-check property tests.'],
-  ['Pure', 'Zero dependencies. No DOM, no network. ESM + CJS + types.'],
-];
-
-const API: [string, string][] = [
-  ['runWaterfall(cap, exit)', 'Payout per holder, tiers, common price per share'],
-  ['computeBreakpoints(cap)', 'Every exit value where behaviour changes'],
-  ['payoutCurve(cap, max)', 'Chart-ready samples, exact through breakpoints'],
-  ['grantOutcome(cap, grant, exit, tax)', 'Gross, exercise cost, tax events, net'],
-  ['ytm · duration · accruedInterest', 'Fixed income: 30/360, ACT/365, ACT/360'],
+const MODULES: [string, string, string][] = [
+  ['runWaterfall', 'Payout per holder, tiers, price per share', '/docs/waterfall'],
+  ['computeBreakpoints', 'Every exit where behaviour changes', '/docs/waterfall#breakpoints'],
+  ['convertibleClaims', 'SAFE & note conversion at a liquidity event', '/docs/safes-notes'],
+  ['grantOutcome · incrementalTax', '2026 federal + state, AMT, NIIT, QSBS', '/docs/tax'],
+  ['moic · irrSimple · xirr', 'Investor returns', '/docs/returns'],
+  ['ytm · convexity · dv01', 'Bonds and notes', '/docs/fixed-income'],
 ];
 
 function highlight(code: string) {
@@ -59,57 +55,76 @@ export function EngineSection() {
       id="engine"
       tabIndex={-1}
       aria-labelledby="engine-h"
-      className="border-t border-line outline-none"
+      className="border-b border-line outline-none"
     >
-      <div className="mx-auto max-w-[90rem] px-5 py-28 sm:px-8 lg:py-36">
+      <div className="frame">
         <SectionHead
           id="engine-h"
-          n="08"
-          tag="The engine"
+          n="05"
+          tag="Open source"
           title={
             <>
-              Correctness <span className="text-accent">is</span> the product.
+              The engine is <em className="text-accent italic">yours</em> too.
             </>
           }
           body={
             <p>
-              {BRAND.name}&apos;s math ships as a small, pure TypeScript library you can use
-              anywhere.
+              A small, pure TypeScript library: no DOM, no network, zero dependencies. ESM, CJS and
+              types. MIT.
             </p>
           }
-        />
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
-          <div className="panel overflow-hidden">
-            <div className="label flex items-center justify-between border-b border-line px-6 py-4">
-              <span>example.ts</span>
-              <span>@fulcrum/engine</span>
+          aside={
+            <div className="flex flex-wrap gap-3">
+              <Link href="/docs/api" className="btn">
+                API reference
+                <span className="btn-icon" aria-hidden="true">
+                  →
+                </span>
+              </Link>
+              <a href="https://github.com/shubhwade/Fulcrum" className="btn">
+                GitHub
+                <span className="btn-icon" aria-hidden="true">
+                  ↗
+                </span>
+              </a>
             </div>
-            <pre className="mono overflow-x-auto p-6 text-[0.8rem] leading-relaxed text-text">
+          }
+        />
+        <div className="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="border-b border-line lg:border-r lg:border-b-0">
+            <div className="label flex items-center justify-between border-b border-line px-5 py-3 sm:px-8">
+              <span>example.ts</span>
+              <span className="text-text">npm i @fulcrum/engine</span>
+            </div>
+            <pre className="mono overflow-x-auto px-5 py-6 text-[0.78rem] leading-relaxed text-text sm:px-8">
               <code>{highlight(CODE)}</code>
             </pre>
           </div>
-          <dl className="grid grid-cols-2 gap-x-8 gap-y-10 self-start">
-            {FACTS.map(([k, v]) => (
-              <div key={k} className="border-t border-line pt-4">
-                <dt className="headline text-2xl text-text">{k}</dt>
-                <dd className="mt-2 text-sm leading-relaxed text-muted">{v}</dd>
-              </div>
+          <ul>
+            {MODULES.map(([fn, what, href], i) => (
+              <li key={fn} className="border-b border-line last:border-b-0">
+                <Link
+                  href={href}
+                  className="group flex items-start gap-4 px-5 py-5 transition-colors hover:bg-panel sm:px-8"
+                >
+                  <span className="mono tabular grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line-2 text-[0.7rem] text-muted">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className="flex-1">
+                    <span className="mono block text-sm text-text">{fn}</span>
+                    <span className="mt-1 block text-sm text-muted">{what}</span>
+                  </span>
+                  <span
+                    className="text-muted transition-colors group-hover:text-accent"
+                    aria-hidden="true"
+                  >
+                    →
+                  </span>
+                </Link>
+              </li>
             ))}
-          </dl>
+          </ul>
         </div>
-        <table className="mt-20 w-full text-sm">
-          <caption className="label mb-4 text-left">API</caption>
-          <tbody>
-            {API.map(([fn, what]) => (
-              <tr key={fn} className="border-t border-line">
-                <th scope="row" className="mono py-4 pr-6 text-left font-normal text-text">
-                  {fn}
-                </th>
-                <td className="py-4 text-muted">{what}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </div>
     </section>
   );

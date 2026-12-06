@@ -1,120 +1,111 @@
 'use client';
 
 import { MotionConfig, motion } from 'framer-motion';
-import { useState } from 'react';
+import Link from 'next/link';
+import { AsciiCascade } from './AsciiCascade';
 import { scrollToId } from './Nav';
-import { StrataCanvas } from './StrataCanvas';
 
 const rise = {
-  hidden: { opacity: 0, y: 28 },
+  hidden: { opacity: 0, y: 18 },
   show: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: 0.08 * i, type: 'spring' as const, stiffness: 90, damping: 18 },
+    transition: { delay: 0.08 * i, type: 'spring' as const, stiffness: 90, damping: 20 },
   }),
 };
 
 export function Hero() {
-  const [copied, setCopied] = useState(false);
-  const copy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText('npm i @fulcrum/engine');
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      /* clipboard unavailable: the command is visible anyway */
-    }
-  };
-
   return (
     <MotionConfig reducedMotion="user">
-      <section
-        id="top"
-        tabIndex={-1}
-        className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden pt-16 outline-none"
-      >
-        <StrataCanvas className="absolute inset-0 -z-10 h-full w-full" />
-        <div className="mx-auto w-full max-w-[90rem] px-5 pb-14 sm:px-8 sm:pb-20">
-          <motion.p
-            initial="hidden"
-            animate="show"
-            custom={0}
-            variants={rise}
-            className="label flex items-center gap-3"
-          >
-            <span className="blink h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-            Capital-stack outcome engine · Open source · MIT
-          </motion.p>
-          <h1 className="display mt-6 text-[clamp(3.6rem,12.5vw,11.5rem)] text-text">
-            <motion.span
-              initial="hidden"
-              animate="show"
-              custom={1}
-              variants={rise}
-              className="block"
-            >
-              What you
-            </motion.span>
-            <motion.span
-              initial="hidden"
-              animate="show"
-              custom={2}
-              variants={rise}
-              className="block"
-            >
-              actually <span className="text-accent">net.</span>
-            </motion.span>
-          </h1>
-          <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,34rem)_1fr] lg:items-end">
+      <section id="top" tabIndex={-1} className="border-b border-line outline-none">
+        <div className="frame grid lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]">
+          <div className="flex flex-col justify-between gap-12 px-5 py-16 sm:px-8 lg:min-h-[calc(100svh-4rem)] lg:border-r lg:border-line lg:py-20">
             <motion.p
               initial="hidden"
               animate="show"
-              custom={3}
+              custom={0}
               variants={rise}
-              className="text-lg leading-relaxed text-muted sm:text-xl"
+              className="label slash"
             >
-              Debt, liquidation preferences, conversion, participation caps and tax, solved exactly
-              for any exit value. Drag the exit and watch the money move. It all runs in your
-              browser, and nothing leaves it.
+              Capital-stack outcome engine
             </motion.p>
-            <motion.div
+            <div>
+              <motion.h1
+                initial="hidden"
+                animate="show"
+                custom={1}
+                variants={rise}
+                className="display text-[clamp(3.2rem,7.4vw,6.6rem)] text-text"
+              >
+                What you actually <em className="text-accent italic">net</em>, after everything.
+              </motion.h1>
+              <motion.p
+                initial="hidden"
+                animate="show"
+                custom={2}
+                variants={rise}
+                className="mt-8 max-w-[34rem] text-[1.05rem] leading-relaxed text-muted"
+              >
+                Debt, liquidation preferences, SAFEs and notes, conversion and participation caps,
+                then 2026 federal and state tax with AMT, NIIT and QSBS. Solved exactly for any exit
+                value, in your browser. Nothing leaves it.
+              </motion.p>
+              <motion.div
+                initial="hidden"
+                animate="show"
+                custom={3}
+                variants={rise}
+                className="mt-10 flex flex-wrap gap-3"
+              >
+                <a
+                  href="#instrument"
+                  onClick={(e) => scrollToId(e, 'instrument')}
+                  className="btn btn-solid"
+                >
+                  Run your numbers
+                  <span className="btn-icon" aria-hidden="true">
+                    ↓
+                  </span>
+                </a>
+                <Link href="/docs/methodology" className="btn">
+                  Read the methodology
+                  <span className="btn-icon" aria-hidden="true">
+                    →
+                  </span>
+                </Link>
+              </motion.div>
+            </div>
+            <motion.dl
               initial="hidden"
               animate="show"
               custom={4}
               variants={rise}
-              className="flex flex-wrap items-center gap-3 lg:justify-end"
+              className="grid grid-cols-3 border-t border-line pt-6"
             >
-              <a
-                href="#instrument"
-                onClick={(e) => scrollToId(e, 'instrument')}
-                className="inline-flex h-12 items-center gap-2 rounded-full bg-accent px-6 text-[0.95rem] font-semibold text-accent-ink transition-transform hover:-translate-y-0.5"
-              >
-                Run your numbers
-                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M12 4v16m0 0-6-6m6 6 6-6"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </a>
-              <button
-                type="button"
-                onClick={copy}
-                className="mono inline-flex h-12 items-center gap-3 rounded-full border border-line-2 pr-2 pl-5 text-sm text-text transition-colors hover:border-text"
-                aria-label="Copy install command: npm i @fulcrum/engine"
-              >
-                <span>
-                  <span className="text-muted">$ </span>npm i @fulcrum/engine
-                </span>
-                <span className="grid h-8 min-w-8 place-items-center rounded-full bg-panel-2 px-2 text-xs text-muted">
-                  {copied ? 'copied' : '⧉'}
-                </span>
-              </button>
-            </motion.div>
+              {[
+                ['Tax year', '2026'],
+                ['Tests', '72 + fuzz'],
+                ['Network calls', '0'],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <dt className="label">{k}</dt>
+                  <dd className="headline mt-2 text-2xl text-text">{v}</dd>
+                </div>
+              ))}
+            </motion.dl>
           </div>
+          <figure className="relative flex flex-col border-t border-line lg:border-t-0">
+            <div className="relative min-h-[26rem] flex-1">
+              <AsciiCascade className="absolute inset-0 h-full w-full" />
+            </div>
+            <figcaption className="flex items-center justify-between gap-4 border-t border-line px-5 py-4 sm:px-8">
+              <span className="label">fig. 01 — proceeds falling through the stack</span>
+              <span className="label flex items-center gap-2">
+                <span className="blink h-1.5 w-1.5 bg-accent" aria-hidden="true" />
+                live
+              </span>
+            </figcaption>
+          </figure>
         </div>
       </section>
     </MotionConfig>

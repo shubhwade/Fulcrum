@@ -10,8 +10,8 @@ export function Ticker() {
     ...p.map((x): [string, string] => [x.name, formatUSDCents(x.amount)]),
     ['Series A converts above', formatUSDCents(conv?.exitValue ?? 0), true],
     ['Σ allocations', `${formatUSDCents(p.reduce((s, x) => s + x.cents, 0) / 100)} ✓`],
-    ['ISO net after tax', formatUSDCents(demo.grant100.netAfterTax), true],
-    ['Golden tests', 'to the cent'],
+    ['ISO net after 2026 tax', formatUSDCents(demo.grant100.netAfterTax), true],
+    ['Federal model', 'Rev. Proc. 2025-32'],
     ['Dependencies', '0'],
   ];
   const row = (hidden: boolean) => (
@@ -19,9 +19,9 @@ export function Ticker() {
       {items.map(([k, v, hi]) => (
         <li
           key={k}
-          className="mono flex items-center gap-3 border-r border-line px-7 py-4 text-[0.8rem] whitespace-nowrap"
+          className="mono flex items-center gap-3 border-r border-line px-7 py-3.5 text-[0.75rem] whitespace-nowrap"
         >
-          <span className="text-muted">{k}</span>
+          <span className="text-muted uppercase">{k}</span>
           <span className={`tabular ${hi ? 'text-accent' : 'text-text'}`}>{v}</span>
         </li>
       ))}
@@ -29,7 +29,7 @@ export function Ticker() {
   );
   return (
     <div
-      className="overflow-hidden border-y border-line"
+      className="overflow-hidden border-b border-line"
       role="region"
       aria-label="Sample engine output"
     >

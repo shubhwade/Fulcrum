@@ -1,15 +1,18 @@
 import { BRAND } from '@fulcrum/brand';
+import Link from 'next/link';
 import { Disclaimer } from '../Disclaimer';
 import { Logo } from './Logo';
 
 export function Footer() {
   return (
-    <footer className="border-t border-line">
-      <div className="mx-auto max-w-[90rem] px-5 py-20 sm:px-8">
-        <p className="display text-[clamp(3rem,10vw,9rem)] text-text">
-          Know your <span className="text-accent">number.</span>
-        </p>
-        <div className="mt-16 grid gap-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]">
+    <footer>
+      <div className="frame">
+        <div className="border-b border-line px-5 py-16 sm:px-8 lg:py-24">
+          <p className="display text-[clamp(2.8rem,8vw,7rem)] text-text">
+            Know your <em className="text-accent italic">number.</em>
+          </p>
+        </div>
+        <div className="grid gap-10 border-b border-line px-5 py-10 sm:px-8 lg:grid-cols-2">
           <Disclaimer />
           <p className="text-sm leading-relaxed text-muted lg:justify-self-end lg:text-right">
             Private by construction: {BRAND.name} runs entirely in your browser. Your scenario lives
@@ -17,17 +20,19 @@ export function Footer() {
             cookies or tracking.
           </p>
         </div>
-        <div className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8">
           <span className="flex items-center gap-2.5 text-sm text-muted">
             <Logo size={22} />
-            {BRAND.name} · MIT
+            {BRAND.name} · MIT · Tax year 2026
           </span>
-          <a
-            href="https://github.com/shubhwade/Fulcrum"
-            className="mono text-xs text-muted hover:text-text"
-          >
-            github.com/shubhwade/Fulcrum
-          </a>
+          <span className="flex gap-6">
+            <Link href="/docs" className="label hover:text-text">
+              Docs
+            </Link>
+            <a href="https://github.com/shubhwade/Fulcrum" className="label hover:text-text">
+              GitHub
+            </a>
+          </span>
         </div>
       </div>
     </footer>

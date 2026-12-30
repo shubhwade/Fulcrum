@@ -18,6 +18,10 @@ pnpm verify
 `pnpm format` fixes formatting. On Windows, Git may check files out with CRLF line endings; `.gitattributes`
 keeps them as LF.
 
+The engine's property tests check the same generated cases on every run. After changing the engine, explore new
+ones a few times with `pnpm --dir packages/engine test:random`. If one fails, fix the cause and add the reported
+case as a normal test.
+
 ## Rules of the road
 
 - Every bug fix gets a regression test.

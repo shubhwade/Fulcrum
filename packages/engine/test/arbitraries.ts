@@ -2,7 +2,11 @@ import fc from 'fast-check';
 import type { CapTable, ConvertibleNote, PreferredSeries } from '../src';
 
 const money = fc.integer({ min: 0, max: 50_000_000 });
-const shares = fc.integer({ min: 0, max: 20_000_000 });
+// Mostly realistic counts, sometimes a handful, which pushes breakpoints into the trillions.
+const shares = fc.oneof(
+  { weight: 4, arbitrary: fc.integer({ min: 0, max: 20_000_000 }) },
+  { weight: 1, arbitrary: fc.integer({ min: 0, max: 100 }) },
+);
 
 export const capTableArb: fc.Arbitrary<CapTable> = fc.record({
   debt: fc.array(
@@ -37,7 +41,7 @@ export const capTableArb: fc.Arbitrary<CapTable> = fc.record({
       ),
     { maxLength: 4 },
   ),
-  commonShares: fc.integer({ min: 1, max: 20_000_000 }),
+  commonShares: shares.map((n) => Math.max(1, n)),
   optionPoolShares: shares,
   optionPoolStrike: fc.constantFrom(0, 0.5, 2, 10),
   safes: fc.array(

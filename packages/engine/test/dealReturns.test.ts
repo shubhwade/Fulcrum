@@ -59,3 +59,14 @@ describe('convexity and DV01', () => {
     );
   });
 });
+
+describe('xirr dates', () => {
+  it('rejects impossible calendar dates', () => {
+    expect(() =>
+      xirr([
+        { date: '2026-02-31', amount: -1 },
+        { date: '2027-03-03', amount: 2 },
+      ]),
+    ).toThrow(/Invalid calendar date/);
+  });
+});

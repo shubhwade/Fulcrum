@@ -7,13 +7,13 @@
  *
  * Method: an event's tax is INCREMENTAL. We compute the year's tax with your other income
  * (wages) and without the event, then with it, and report the difference. Federal regular
- * tax uses the progressive brackets with capital-gain stacking (the Schedule D / Qualified
- * Dividends and Capital Gain Tax Worksheet method); AMT follows Form 6251 Part III,
+ * tax uses the progressive brackets with capital-gain stacking (IRC §1(h), the Schedule D Tax
+ * Worksheet method); AMT follows Form 6251 Part III,
  * including the 2026 50% exemption phase-out. This is a planning ESTIMATE, not advice.
  *
  * Not modelled: itemised deductions, credits (incl. the AMT credit carryforward), other
  * investment income, state brackets (states use a flat top marginal rate), local taxes other
- * than NYC, and wash/loss rules.
+ * than NYC, capital-loss carryforwards and wash sales.
  */
 
 export type FilingStatus = 'single' | 'mfj';
@@ -213,13 +213,25 @@ export function bracketTax(income: number, brackets: readonly Bracket[]): number
   return tax;
 }
 
-/** Long-term gain tax for `gain` stacked on top of `below` taxable income. */
-function ltcgTax(below: number, gain: number, status: FilingStatus): number {
+/**
+ * Tax on `gain` at the 0 / 15 / 20% rates (IRC §1(h)(1)(B)-(D)).
+ *
+ * The 0% band is what is left of `zeroUpTo` above `below` (taxable income without the
+ * gain). The 15% band is what is left of `fifteenUpTo` above `atOrdinaryRates` (the income
+ * taxed at ordinary rates) plus the 0% amount. The two only differ when part of a §1202
+ * gain is taxed at the flat 28% rate.
+ */
+function preferentialTax(
+  gain: number,
+  below: number,
+  atOrdinaryRates: number,
+  status: FilingStatus,
+): number {
   if (gain <= 0) return 0;
   const { zeroUpTo, fifteenUpTo } = FEDERAL_2026.ltcg[status];
-  const band = (lo: number, hi: number): number =>
-    Math.max(0, Math.min(below + gain, hi) - Math.max(below, lo));
-  return band(zeroUpTo, fifteenUpTo) * 0.15 + band(fifteenUpTo, Infinity) * 0.2;
+  const zero = Math.min(gain, Math.max(0, zeroUpTo - below));
+  const fifteen = Math.min(gain - zero, Math.max(0, fifteenUpTo - atOrdinaryRates - zero));
+  return fifteen * 0.15 + (gain - zero - fifteen) * 0.2;
 }
 
 interface Totals {
@@ -229,7 +241,16 @@ interface Totals {
   amtAdjustment: number;
 }
 
-function regularTax(t: Totals, status: FilingStatus): number {
+interface RegularTax {
+  tax: number;
+  /** Taxable income without the 0/15/20% gains (Schedule D Tax Worksheet, line 14). */
+  below: number;
+  /** Taxable income taxed at ordinary rates (Schedule D Tax Worksheet, line 21). */
+  atOrdinaryRates: number;
+}
+
+/** Regular tax with capital gains at their preferential rates (IRC §1(h)(1)). */
+function regularTax(t: Totals, status: FilingStatus): RegularTax {
   const brackets = FEDERAL_2026.brackets[status];
   let deduction: number = FEDERAL_2026.standardDeduction[status];
   const ord = Math.max(0, t.ordinary - deduction);
@@ -237,12 +258,21 @@ function regularTax(t: Totals, status: FilingStatus): number {
   const g28 = Math.max(0, t.g1202 - deduction);
   deduction = Math.max(0, deduction - t.g1202);
   const lt = Math.max(0, t.ltcg - deduction);
-  const ordTax = bracketTax(ord, brackets);
-  const g28Tax = Math.min(
-    bracketTax(ord + g28, brackets) - ordTax,
-    g28 * FEDERAL_2026.section1202Rate,
+  // A 28%-rate gain first fills the brackets below 28%; only the rest pays the flat 28%.
+  const below28 = brackets.reduce(
+    (top, b) => (b.rate < FEDERAL_2026.section1202Rate ? b.upTo : top),
+    0,
   );
-  return ordTax + g28Tax + ltcgTax(ord + g28, lt, status);
+  const below = ord + g28;
+  const atOrdinaryRates = Math.max(ord, Math.min(below, below28));
+  return {
+    tax:
+      bracketTax(atOrdinaryRates, brackets) +
+      (below - atOrdinaryRates) * FEDERAL_2026.section1202Rate +
+      preferentialTax(lt, below, atOrdinaryRates, status),
+    below,
+    atOrdinaryRates,
+  };
 }
 
 function amtRates(base: number): number {
@@ -250,8 +280,12 @@ function amtRates(base: number): number {
   return Math.min(base, rate26UpTo) * 0.26 + Math.max(0, base - rate26UpTo) * 0.28;
 }
 
-/** Tentative minimum tax (Form 6251 Part III, capital gains at preferential rates). */
-function tentativeMinimumTax(t: Totals, status: FilingStatus): number {
+/**
+ * Tentative minimum tax (Form 6251 Part III, capital gains at preferential rates). The 0%
+ * and 15% bands are measured from the REGULAR taxable income (Form 6251 lines 20 and 27),
+ * not from the AMT base.
+ */
+function tentativeMinimumTax(t: Totals, regular: RegularTax, status: FilingStatus): number {
   const a = FEDERAL_2026.amt;
   const amti = t.ordinary + t.amtAdjustment + t.g1202 + t.ltcg;
   const exemption = Math.max(
@@ -261,14 +295,49 @@ function tentativeMinimumTax(t: Totals, status: FilingStatus): number {
   const base = Math.max(0, amti - exemption);
   const lt = Math.min(Math.max(0, t.ltcg), base);
   const rest = base - lt;
-  const split = amtRates(rest) + ltcgTax(rest, lt, status);
+  const split =
+    amtRates(rest) + preferentialTax(lt, regular.below, regular.atOrdinaryRates, status);
   return Math.min(amtRates(base), split);
 }
 
 /** Federal income tax including AMT for a whole year. */
 function federal(t: Totals, status: FilingStatus): { regular: number; amt: number } {
   const regular = regularTax(t, status);
-  return { regular, amt: Math.max(0, tentativeMinimumTax(t, status) - regular) };
+  return {
+    regular: regular.tax,
+    amt: Math.max(0, tentativeMinimumTax(t, regular, status) - regular.tax),
+  };
+}
+
+/** Net capital loss that may offset ordinary income in one year (IRC §1211(b)). */
+const CAPITAL_LOSS_LIMIT = 3_000;
+
+interface NetGains {
+  shortTerm: number;
+  g1202: number;
+  longTerm: number;
+  /** Net capital loss allowed against ordinary income this year. The rest is not modelled. */
+  allowedLoss: number;
+}
+
+/** Net an event's gains and losses against each other (Schedule D), then apply the loss limit. */
+function netGains(event: YearIncome): NetGains {
+  let shortTerm = event.shortTermGain;
+  let longTerm = event.longTermGain;
+  let g1202 = event.section1202Gain;
+  let loss = Math.max(0, -shortTerm) + Math.max(0, -longTerm);
+  shortTerm = Math.max(0, shortTerm);
+  longTerm = Math.max(0, longTerm);
+  // Losses absorb the highest-taxed long-term gain first (28% group), then the other groups.
+  const absorb = (gain: number): number => {
+    const used = Math.min(gain, loss);
+    loss -= used;
+    return gain - used;
+  };
+  g1202 = absorb(g1202);
+  longTerm = absorb(longTerm);
+  shortTerm = absorb(shortTerm);
+  return { shortTerm, g1202, longTerm, allowedLoss: Math.min(loss, CAPITAL_LOSS_LIMIT) };
 }
 
 /**
@@ -278,24 +347,19 @@ export function incrementalTax(profile: TaxProfile, event: YearIncome): TaxBreak
   const status = profile.filingStatus;
   const w = Math.max(0, profile.wages);
   const base: Totals = { ordinary: w, g1202: 0, ltcg: 0, amtAdjustment: 0 };
+  const g = netGains(event);
   const withEvent: Totals = {
-    ordinary: w + event.wages + event.ordinary + event.shortTermGain,
-    g1202: event.section1202Gain,
-    ltcg: event.longTermGain,
+    ordinary: w + event.wages + event.ordinary + g.shortTerm - g.allowedLoss,
+    g1202: g.g1202,
+    ltcg: g.longTerm,
     amtAdjustment: event.amtAdjustment,
   };
-  // Short- or long-term losses offset other gains only within the event; floor at zero.
-  if (withEvent.ltcg < 0) {
-    withEvent.ordinary += Math.max(withEvent.ltcg, -3_000);
-    withEvent.ltcg = 0;
-  }
   const f0 = federal(base, status);
   const f1 = federal(withEvent, status);
 
   // NIIT on investment income (gains), above the MAGI threshold.
-  const nii =
-    Math.max(0, event.shortTermGain) + Math.max(0, event.longTermGain) + event.section1202Gain;
-  const magi = w + event.wages + event.ordinary + nii;
+  const nii = g.shortTerm + g.longTerm + g.g1202;
+  const magi = w + event.wages + event.ordinary + nii - g.allowedLoss;
   const niitThreshold = FEDERAL_2026.niit.threshold[status];
   const niit = FEDERAL_2026.niit.rate * Math.max(0, Math.min(nii, magi - niitThreshold));
 
@@ -310,11 +374,8 @@ export function incrementalTax(profile: TaxProfile, event: YearIncome): TaxBreak
 
   const st = stateFor(profile);
   const state =
-    st.ordinaryRate * (event.wages + event.ordinary + Math.max(0, event.shortTermGain)) +
-    st.capitalGainsRate *
-      (Math.max(0, event.longTermGain) +
-        event.section1202Gain +
-        (st.qsbsConforms ? 0 : event.excludedGain)) +
+    st.ordinaryRate * (event.wages + event.ordinary + g.shortTerm) +
+    st.capitalGainsRate * (g.longTerm + g.g1202 + (st.qsbsConforms ? 0 : event.excludedGain)) +
     st.wagePayrollRate * event.wages;
 
   const out = {

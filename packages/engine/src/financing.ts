@@ -16,11 +16,14 @@
  * - Converted SAFEs and notes become shadow series of the new preferred with a 1x
  *   preference equal to the amount converted.
  *
- * The round price, pool top-up and conversion shares depend on each other, so they are
- * solved by fixed-point iteration (it contracts quickly; converged to 1e-12 relative).
+ * The round price, pool top-up and conversion shares depend on each other. Written in terms
+ * of the pre-money fully diluted share count x (price = preMoney / x), every one of them is
+ * piecewise linear in x, so the round is solved exactly, segment by segment. If the pool and
+ * the converting securities would claim the whole pre-money, no price exists and it throws.
  */
 import { noteAmountOwed, preConversionShares } from './convertibles';
 import type { CapTable, PreferredSeries } from './types';
+import { assertValid, validateCapTable } from './validate';
 
 export interface FinancingRound {
   name: string;
@@ -61,76 +64,111 @@ export interface FinancingResult {
   fdAfter: number;
   /** Fraction of fully diluted ownership a pre-round share keeps (dilution factor). */
   retained: number;
-  iterations: number;
 }
 
+/** Shares issued as a function of x: the larger of a fixed count and a multiple of x. */
+interface Claim {
+  fixed: number;
+  slope: number;
+}
+
+const sharesAt = (c: Claim, x: number): number => Math.max(c.fixed, c.slope * x);
+
+/**
+ * Smallest x with x - Σ claims(x) = existing. The left side is concave and piecewise linear
+ * in x, so it is walked kink by kink. Null when no pre-money share count satisfies it.
+ */
+function solveShareCount(existing: number, claims: Claim[]): number | null {
+  // The x from which a claim is proportional to x rather than fixed.
+  const kink = (c: Claim): number => (c.slope > 0 ? c.fixed / c.slope : Infinity);
+  const ends = [...new Set(claims.map(kink))]
+    .filter((k) => k > 0 && k < Infinity)
+    .sort((a, b) => a - b);
+  let start = 0;
+  for (const end of [...ends, Infinity]) {
+    const from = start;
+    const active = claims.filter((c) => kink(c) <= from);
+    const slope = 1 - active.reduce((s, c) => s + c.slope, 0);
+    const fixed = claims.filter((c) => !active.includes(c)).reduce((s, c) => s + c.fixed, 0);
+    if (slope <= 1e-12) return null; // concave: later segments only get flatter
+    const x = (existing + fixed) / slope;
+    if (x <= end) return x;
+    start = end;
+  }
+  return null;
+}
+
+const isFraction = (n: number): boolean => Number.isFinite(n) && n >= 0 && n < 1;
+
 export function applyFinancing(cap: CapTable, round: FinancingRound): FinancingResult {
-  if (!(round.preMoney > 0) || !(round.raise >= 0))
+  assertValid(validateCapTable(cap));
+  const { preMoney, raise } = round;
+  if (!(Number.isFinite(preMoney) && preMoney > 0) || !(Number.isFinite(raise) && raise >= 0))
     throw new RangeError('preMoney must be > 0 and raise >= 0.');
   const target = round.targetUnissuedPool ?? 0;
-  if (target < 0 || target >= 1) throw new RangeError('targetUnissuedPool must be in [0, 1).');
+  if (!isFraction(target)) throw new RangeError('targetUnissuedPool must be in [0, 1).');
   const u0 = round.existingUnissuedPool ?? 0;
-  const N = preConversionShares(cap) + u0;
-  const safes = cap.safes ?? [];
-  const notes = cap.notes ?? [];
+  if (!(Number.isFinite(u0) && u0 >= 0))
+    throw new RangeError('existingUnissuedPool must be a non-negative number.');
+  const issued = preConversionShares(cap);
+  if (issued <= 0) throw new RangeError('The cap table needs shares outstanding before a round.');
+  const N = issued + u0;
 
-  let topUp = 0;
-  let conv = 0;
-  let price = round.preMoney / N;
-  let convs: Conversion[] = [];
-  let it = 0;
-  for (; it < 500; it++) {
-    const base = N + topUp + conv;
-    const nextPrice = round.preMoney / base;
-    const postFd = (round.preMoney + round.raise) / nextPrice;
-    const nextTop = Math.max(0, target * postFd - u0);
-
-    const next: Conversion[] = [];
-    notes.forEach((n, i) => {
-      const owed = noteAmountOwed(n);
-      const d = round.noteDiscounts?.[i] ?? 0;
-      const capPrice =
-        n.valuationCap && n.valuationCap > 0 ? n.valuationCap / preConversionShares(cap) : Infinity;
-      const discPrice = nextPrice * (1 - d);
-      const p = Math.min(capPrice, discPrice);
-      next.push({
+  // Shares each instrument converts into, as a function of x = preMoney / price.
+  const instruments = [
+    ...(cap.notes ?? []).map((n, i) => {
+      const amount = noteAmountOwed(n);
+      return {
         id: `note:${i}`,
         name: n.name,
-        amount: owed,
-        shares: owed / p,
-        price: p,
-        basis: p === capPrice ? 'cap' : d > 0 ? 'discount' : 'round',
-      });
-    });
-    const companyCap = N + nextTop + conv; // includes converting securities (previous iterate)
-    safes.forEach((x, i) => {
-      const d = round.safeDiscounts?.[i] ?? x.discount ?? 0;
-      const capPrice =
-        x.valuationCap && x.valuationCap > 0 ? x.valuationCap / companyCap : Infinity;
-      const discPrice = nextPrice * (1 - d);
-      const p = Math.min(capPrice, discPrice);
-      next.push({
-        id: `safe:${i}`,
-        name: x.name,
-        amount: x.investment,
-        shares: x.investment / p,
-        price: p,
-        basis: p === capPrice ? 'cap' : d > 0 ? 'discount' : 'round',
-      });
-    });
-    const nextConv = next.reduce((s, c) => s + c.shares, 0);
-    const done =
-      Math.abs(nextPrice - price) <= 1e-12 * price &&
-      Math.abs(nextTop - topUp) <= 1e-9 * Math.max(1, topUp) &&
-      Math.abs(nextConv - conv) <= 1e-9 * Math.max(1, conv);
-    price = nextPrice;
-    topUp = nextTop;
-    conv = nextConv;
-    convs = next;
-    if (done && it > 0) break;
-  }
+        amount,
+        discount: round.noteDiscounts?.[i] ?? 0,
+        capped: n.valuationCap ? { fixed: (amount * issued) / n.valuationCap, slope: 0 } : null,
+      };
+    }),
+    ...(cap.safes ?? []).map((s, i) => ({
+      id: `safe:${i}`,
+      name: s.name,
+      amount: s.investment,
+      discount: round.safeDiscounts?.[i] ?? s.discount ?? 0,
+      // Company Capitalization is x itself: it includes the pool and everything converting.
+      capped: s.valuationCap ? { fixed: 0, slope: s.investment / s.valuationCap } : null,
+    })),
+  ].map((k) => {
+    if (!isFraction(k.discount))
+      throw new RangeError(`The discount of "${k.name}" must be in [0, 1).`);
+    const discounted = k.amount / (preMoney * (1 - k.discount));
+    const claim: Claim = {
+      fixed: k.capped?.fixed ?? 0,
+      slope: Math.max(discounted, k.capped?.slope ?? 0),
+    };
+    return { ...k, discounted, claim };
+  });
+  // Unissued pool after the round: the target share of the post-money, or what exists already.
+  const pool: Claim = { fixed: u0, slope: (target * (preMoney + raise)) / preMoney };
 
-  const newShares = round.raise / price;
+  const x = solveShareCount(issued, [pool, ...instruments.map((k) => k.claim)]);
+  if (x === null)
+    throw new RangeError(
+      'This round cannot be priced: the option pool and the converting SAFEs and notes would take the whole pre-money valuation.',
+    );
+  const price = preMoney / x;
+  const topUp = sharesAt(pool, x) - u0;
+  const convs: Conversion[] = instruments.map((k) => {
+    const shares = sharesAt(k.claim, x);
+    const byDiscount = k.discounted * x;
+    return {
+      id: k.id,
+      name: k.name,
+      amount: k.amount,
+      shares,
+      price: shares > 0 ? k.amount / shares : price * (1 - k.discount),
+      basis: k.capped && shares > byDiscount ? 'cap' : k.discount > 0 ? 'discount' : 'round',
+    };
+  });
+  const conv = convs.reduce((s, c) => s + c.shares, 0);
+
+  const newShares = raise / price;
   const rank = round.seniorityRank ?? 1;
   const terms = {
     prefMultiple: round.prefMultiple ?? 1,
@@ -173,6 +211,5 @@ export function applyFinancing(cap: CapTable, round: FinancingRound): FinancingR
     fdBefore,
     fdAfter,
     retained: fdBefore / fdAfter,
-    iterations: it + 1,
   };
 }

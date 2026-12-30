@@ -9,10 +9,38 @@
  *   on a coupon date (no fractional first period).
  */
 
+import { dayNumber, parseDate } from './dates';
+
 export type DayCount = '30/360' | 'ACT/365' | 'ACT/360';
 
 function assertPositive(name: string, v: number): void {
   if (!Number.isFinite(v) || v <= 0) throw new RangeError(`${name} must be a positive number.`);
+}
+
+function assertBond(
+  yieldRate: number,
+  face: number,
+  couponRate: number,
+  periods: number,
+  freq: number,
+): void {
+  assertPositive('face', face);
+  assertPositive('freq', freq);
+  if (!Number.isInteger(periods) || periods < 1)
+    throw new RangeError('periods must be a positive integer.');
+  if (!Number.isFinite(couponRate) || couponRate < 0)
+    throw new RangeError('couponRate must be non-negative.');
+  if (!Number.isFinite(yieldRate) || yieldRate <= -freq)
+    throw new RangeError('yield must be a number above -100% per coupon period.');
+}
+
+function priceAt(y: number, face: number, couponRate: number, periods: number, freq: number) {
+  const c = (face * couponRate) / freq;
+  const r = y / freq;
+  if (r === 0) return c * periods + face;
+  // 1 - (1 + r)^-periods, computed without cancellation when r is close to zero.
+  const annuity = -Math.expm1(-periods * Math.log1p(r));
+  return (c * annuity) / r + face * (1 - annuity);
 }
 
 /** Price of a bond from its yield. */
@@ -23,11 +51,8 @@ export function bondPrice(
   periods: number,
   freq: number,
 ): number {
-  const c = (face * couponRate) / freq;
-  const r = ytmRate / freq;
-  if (Math.abs(r) < 1e-14) return c * periods + face;
-  const df = Math.pow(1 + r, -periods);
-  return (c * (1 - df)) / r + face * df;
+  assertBond(ytmRate, face, couponRate, periods, freq);
+  return priceAt(ytmRate, face, couponRate, periods, freq);
 }
 
 /**
@@ -42,14 +67,9 @@ export function ytm(
   freq = 2,
 ): number {
   assertPositive('price', price);
-  assertPositive('face', face);
-  assertPositive('freq', freq);
-  if (!Number.isInteger(periods) || periods < 1)
-    throw new RangeError('periods must be a positive integer.');
-  if (!Number.isFinite(couponRate) || couponRate < 0)
-    throw new RangeError('couponRate must be non-negative.');
+  assertBond(0, face, couponRate, periods, freq);
 
-  const f = (y: number): number => bondPrice(y, face, couponRate, periods, freq) - price;
+  const f = (y: number): number => priceAt(y, face, couponRate, periods, freq) - price;
   // Price is strictly decreasing in yield. Bracket: per-period rate in (-0.99, large].
   let lo = -0.99 * freq;
   let hi = 1;
@@ -86,6 +106,7 @@ export function macaulayDuration(
   periods: number,
   freq = 2,
 ): number {
+  assertBond(ytmRate, face, couponRate, periods, freq);
   const c = (face * couponRate) / freq;
   const r = ytmRate / freq;
   let pv = 0;
@@ -118,6 +139,7 @@ export function convexity(
   periods: number,
   freq = 2,
 ): number {
+  assertBond(ytmRate, face, couponRate, periods, freq);
   const c = (face * couponRate) / freq;
   const r = ytmRate / freq;
   let pv = 0;
@@ -145,30 +167,9 @@ export function dv01(
   );
 }
 
-interface YMD {
-  y: number;
-  m: number;
-  d: number;
-}
-
-function parseDate(s: string): YMD {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-  if (!match) throw new RangeError(`Invalid date "${s}"; expected YYYY-MM-DD.`);
-  const y = Number(match[1]);
-  const m = Number(match[2]);
-  const d = Number(match[3]);
-  const t = Date.UTC(y, m - 1, d);
-  const back = new Date(t);
-  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== m - 1 || back.getUTCDate() !== d)
-    throw new RangeError(`Invalid calendar date "${s}".`);
-  return { y, m, d };
-}
-
 /** Actual days between two YYYY-MM-DD dates (UTC, no time zone effects). */
 export function actualDays(start: string, end: string): number {
-  const a = parseDate(start);
-  const b = parseDate(end);
-  return Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 86_400_000);
+  return dayNumber(end) - dayNumber(start);
 }
 
 /** 30/360 US (bond basis) day count: D1=31 -> 30; D2=31 -> 30 when D1 >= 30. */

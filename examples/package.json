@@ -1,0 +1,22 @@
+{
+  "name": "@fulcrum/examples",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Runnable examples for @fulcrum/engine.",
+  "type": "module",
+  "scripts": {
+    "sale": "tsx src/sale.ts",
+    "offer": "tsx src/offer.ts",
+    "dilution": "tsx src/dilution.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@fulcrum/engine": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.0",
+    "vitest": "^5.1.0"
+  }
+}

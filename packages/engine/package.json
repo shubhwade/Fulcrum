@@ -1,15 +1,15 @@
 {
   "name": "@fulcrum/engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pure, deterministic capital-stack waterfall, equity-grant tax and fixed-income math. No DOM, no network.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/shubhwade/Fulcrum.git",
+    "url": "git+https://github.com/shubhwade/fulcrum.git",
     "directory": "packages/engine"
   },
-  "homepage": "https://github.com/shubhwade/Fulcrum/tree/main/packages/engine#readme",
-  "bugs": "https://github.com/shubhwade/Fulcrum/issues",
+  "homepage": "https://github.com/shubhwade/fulcrum/tree/HEAD/packages/engine#readme",
+  "bugs": "https://github.com/shubhwade/fulcrum/issues",
   "engines": {
     "node": ">=18"
   },

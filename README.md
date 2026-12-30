@@ -5,15 +5,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shubhwade/Fulcrum/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/shubhwade/Fulcrum/ci.yml?style=flat-square&label=CI&labelColor=0c1a38&color=9cb4ff" /></a>
-  <a href="https://www.npmjs.com/package/@fulcrum/engine"><img alt="npm version" src="https://img.shields.io/npm/v/@fulcrum/engine?style=flat-square&label=npm&labelColor=0c1a38&color=9cb4ff" /></a>
-  <a href="https://www.npmjs.com/package/@fulcrum/engine"><img alt="npm downloads" src="https://img.shields.io/npm/dm/@fulcrum/engine?style=flat-square&label=downloads&labelColor=0c1a38&color=9cb4ff" /></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-87%20passing-9cb4ff?style=flat-square&labelColor=0c1a38" />
+  <a href="https://github.com/shubhwade/fulcrum/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/shubhwade/fulcrum/ci.yml?style=flat-square&label=CI&labelColor=0c1a38&color=9cb4ff" /></a>
+  <a href="https://github.com/shubhwade/fulcrum/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/shubhwade/fulcrum?style=flat-square&labelColor=0c1a38&color=9cb4ff" /></a>
   <img alt="Dependencies" src="https://img.shields.io/badge/engine%20dependencies-0-9cb4ff?style=flat-square&labelColor=0c1a38" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-9cb4ff?style=flat-square&labelColor=0c1a38&logo=typescript&logoColor=white" />
   <img alt="Tax year" src="https://img.shields.io/badge/tax%20year-2026-9cb4ff?style=flat-square&labelColor=0c1a38" />
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-9cb4ff?style=flat-square&labelColor=0c1a38" /></a>
-  <a href="https://github.com/shubhwade/Fulcrum/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/shubhwade/Fulcrum?style=flat-square&labelColor=0c1a38&color=9cb4ff" /></a>
+  <a href="https://github.com/shubhwade/fulcrum/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/shubhwade/fulcrum?style=flat-square&labelColor=0c1a38&color=9cb4ff" /></a>
 </p>
 
 <p align="center">
@@ -47,10 +45,12 @@ the `#`, which browsers never send to a server.
 - [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [Engine API](#engine-api)
+- [Examples](#examples)
 - [Accuracy](#accuracy)
 - [Project structure](#project-structure)
 - [Deploy and analytics](#deploy-and-analytics)
 - [Privacy](#privacy)
+- [Contributing](#contributing)
 - [License](#license)
 
 ## What it computes
@@ -60,7 +60,7 @@ the `#`, which browsers never send to a server.
 | **Waterfall**            | Debt by seniority (pari passu within a level), convertible notes, preferred by rank with multiples, participation and caps, cumulative dividends, SAFEs, common and options net of strike. Each series takes the greater of its preference or its as-converted value, solved **exactly** (no iteration). |
 | **Breakpoints**          | Every exit value where behaviour changes: a tranche is repaid, a preference is covered, options come into the money, a cap binds, a series converts.                                                                                                                                                     |
 | **SAFEs & notes**        | YC post-money SAFE liquidity terms (cash-out vs conversion at cap ÷ liquidity capitalization, closed form) and capped notes with repayment multiples.                                                                                                                                                    |
-| **Financing rounds**     | A future priced round before the exit: option-pool shuffle, SAFE/note conversion at cap or discount, shadow series, dilution. Solved by fixed point.                                                                                                                                                     |
+| **Financing rounds**     | A future priced round before the exit: option-pool shuffle, SAFE/note conversion at cap or discount, shadow series, dilution. Solved **exactly**.                                                                                                                                                        |
 | **Tax, 2026**            | IRS Rev. Proc. 2025-32 brackets stacked on your salary, capital-gain stacking, Form 6251 AMT with the 50% exemption phase-out, NIIT, Social Security, Medicare and Additional Medicare, QSBS (§1202, pre/post July 2025), state presets with non-conformity.                                             |
 | **Outcome range**        | Lognormal exit uncertainty evaluated at deterministic quantiles: expected net, P10/P50/P90, chance of receiving nothing.                                                                                                                                                                                 |
 | **Deal terms & returns** | Headline + cash − fees, escrow holdbacks, MOIC, IRR, XIRR.                                                                                                                                                                                                                                               |
@@ -77,11 +77,11 @@ the `#`, which browsers never send to a server.
 Requirements: **Node 22+** and **pnpm 10** (`npm install -g pnpm@10`).
 
 ```bash
-git clone https://github.com/shubhwade/Fulcrum.git
+git clone https://github.com/shubhwade/fulcrum.git
 ```
 
 ```bash
-cd Fulcrum
+cd fulcrum
 ```
 
 ```bash
@@ -105,9 +105,13 @@ Open http://localhost:3000. On Windows PowerShell 5, run the commands one at a t
 
 ## Engine API
 
+Each [release](https://github.com/shubhwade/fulcrum/releases) carries the packed engine. Install it by its address:
+
 ```bash
-npm i @fulcrum/engine
+npm install https://github.com/shubhwade/fulcrum/releases/download/v0.2.0/fulcrum-engine-0.2.0.tgz
 ```
+
+It is not on the npm registry, so `npm install @fulcrum/engine` does not work.
 
 ```ts
 import {
@@ -153,13 +157,20 @@ exitDistribution(
 The full reference is in [`packages/engine/README.md`](packages/engine/README.md) and the
 [docs](https://fulccrum.vercel.app/docs/api).
 
+## Examples
+
+[`examples/`](examples) has three short scripts: who gets what in a sale, an option grant after tax, and what a
+new round does to existing holders. After `pnpm install`, run one with `pnpm --dir examples sale`.
+
 ## Accuracy
 
 Correctness is the product, so it is checked three ways:
 
 - **Hand-computed golden cases, to the cent.** For example, at a $100M exit: debt $10,000,000.00, Series A
   $40,909,090.91, common $40,909,090.91, options $8,181,818.18. Breakpoints land exactly on $10M, $30M and $54M.
-- **An independent tax reference.** Every 2026 tax test value was re-derived with a separate implementation.
+- **An independent tax reference.** The tests hold a
+  [second implementation](packages/engine/test/reference/tax2026.ts) of federal income tax, AMT and NIIT, written
+  from the statute and Form 6251. Both must agree on 5,000 random taxpayers in every run.
 - **Property-based tests** (fast-check) over thousands of random cap tables with SAFEs, notes and dividends:
   allocations always sum exactly to the exit, payouts never fall as the exit rises, a 1× non-participating holder
   never exceeds max(preference, as-converted), and payouts are linear between breakpoints.
@@ -170,7 +181,8 @@ Every tax figure is sourced: see [Tax model · Sources](https://fulccrum.vercel.
 
 ```
 apps/web          Next.js 16 (static export) + React 19 + Tailwind 4 + Framer Motion + Recharts
-packages/engine   @fulcrum/engine: pure TypeScript, zero dependencies, npm-publish-ready
+packages/engine   @fulcrum/engine: pure TypeScript, zero dependencies
+examples          runnable scripts that use the engine
 packages/brand    the single product-name constant (rename the product in one place)
 docs/assets       logo, banner and screenshots
 ```
@@ -179,13 +191,11 @@ docs/assets       logo, banner and screenshots
 
 The site is a static export, deployed on Vercel at **https://fulccrum.vercel.app**.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshubhwade%2FFulcrum)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshubhwade%2Ffulcrum)
 
 - **Visitors and page views:** Vercel dashboard → project `fulcrum` → **Analytics** (Vercel Web Analytics,
   cookieless).
 - **Repository traffic:** GitHub → **Insights → Traffic** (views, clones, referrers).
-- **Package downloads:** the npm badge above, once `@fulcrum/engine` is published (`pnpm publish` in
-  `packages/engine`).
 
 ## Privacy
 
@@ -193,6 +203,12 @@ The site is a static export, deployed on Vercel at **https://fulccrum.vercel.app
 - Your scenario is stored only in the URL fragment (`#s=…`), which browsers never send to servers.
 - Analytics is anonymous and cookieless, and the fragment is stripped from every event, so your inputs are
   never sent anywhere.
+
+## Contributing
+
+Bug reports, sources for tax rules and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+Report security problems privately, as described in [SECURITY.md](SECURITY.md). Changes are listed in the
+[changelog](CHANGELOG.md).
 
 ## License
 

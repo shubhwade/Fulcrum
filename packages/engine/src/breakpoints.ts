@@ -135,7 +135,8 @@ export function computeBreakpoints(cap: CapTable): Breakpoint[] {
   const out: Breakpoint[] = [];
   for (const r of raw) {
     const last = out[out.length - 1];
-    if (last && Math.abs(last.exitValue - r.exitValue) <= 1e-6 * Math.max(1, r.exitValue))
+    // Merge only what differs by floating-point noise: a wider tolerance would drop real kinks.
+    if (last && Math.abs(last.exitValue - r.exitValue) <= 1e-9 * Math.max(1, r.exitValue))
       last.events.push(r.event);
     else out.push({ exitValue: r.exitValue, events: [r.event] });
   }

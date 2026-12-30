@@ -15,6 +15,7 @@ The engine follows [semantic versioning](https://semver.org). Before 1.0, a mino
   $3,000 of ordinary income (IRC §1211).
 - `applyFinancing` returned meaningless prices when converting notes and the pool would take the whole pre-money,
   and slightly wrong ones close to that point. Rounds are now solved exactly, and an impossible round throws.
+- Breakpoints up to $100 apart at a $100M exit were merged into one. Only identical ones are merged now.
 - `xirr` rejects impossible dates such as 2026-02-31. Bond functions reject invalid terms instead of returning
   `NaN`, and stay accurate for yields next to zero.
 - The calculator labelled convertible notes "Other options" in the stack chart, showed the wrong default rank for

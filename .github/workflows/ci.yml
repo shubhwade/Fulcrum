@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: ['**']
   pull_request:
 
 permissions:
@@ -30,6 +31,7 @@ jobs:
       - name: Format
         run: pnpm format:check
       - name: Test
-        run: pnpm test
+        run: npm test
       - name: Build
         run: pnpm build
+

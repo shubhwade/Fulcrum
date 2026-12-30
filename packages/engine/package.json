@@ -53,6 +53,7 @@
   "scripts": {
     "build": "tsup",
     "test": "vitest run",
+    "test:random": "vitest run --mode random",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build",

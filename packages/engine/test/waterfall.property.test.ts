@@ -6,6 +6,27 @@ import { computeBreakpoints, MAX_EXIT_VALUE, runWaterfall, toCents, type CapTabl
 const exitArb = fc.integer({ min: 0, max: 400_000_000 });
 const runs = { numRuns: 1_000 };
 
+/** Between any two neighbouring breakpoints, each payout at the midpoint is the average of the ends. */
+function expectLinearBetweenBreakpoints(cap: CapTable): void {
+  const kinks = computeBreakpoints(cap)
+    .map((b) => b.exitValue)
+    .filter((x) => x < MAX_EXIT_VALUE);
+  // Every kink the engine can reach has to be here, or a segment would span one.
+  const xs = [0, ...kinks, Math.min(MAX_EXIT_VALUE, (kinks.at(-1) ?? 0) * 2 + 1_000_000)];
+  for (let k = 1; k < xs.length; k++) {
+    const a = xs[k - 1] ?? 0;
+    const b = xs[k] ?? 0;
+    if (b - a < 1) continue;
+    const ra = runWaterfall(cap, a);
+    const rb = runWaterfall(cap, b);
+    const rm = runWaterfall(cap, (a + b) / 2);
+    rm.payouts.forEach((p, i) => {
+      const mid = ((ra.payouts[i]?.exact ?? 0) + (rb.payouts[i]?.exact ?? 0)) / 2;
+      expect(Math.abs(p.exact - mid)).toBeLessThanOrEqual(1e-6 * Math.max(1, b));
+    });
+  }
+}
+
 describe('waterfall properties', () => {
   it('allocations sum exactly (in cents) to min(exit, total proceeds)', () => {
     fc.assert(
@@ -75,30 +96,32 @@ describe('waterfall properties', () => {
   });
 
   it('payouts are linear between consecutive breakpoints', () => {
-    fc.assert(
-      fc.property(capTableArb, (cap) => {
-        const xs = [
-          0,
-          ...computeBreakpoints(cap)
-            .map((b) => b.exitValue)
-            .filter((x) => x * 2 + 1_000_000 < MAX_EXIT_VALUE),
-        ];
-        xs.push((xs[xs.length - 1] ?? 0) * 2 + 1_000_000);
-        for (let k = 1; k < xs.length; k++) {
-          const a = xs[k - 1] ?? 0;
-          const b = xs[k] ?? 0;
-          if (b - a < 1) continue;
-          const ra = runWaterfall(cap, a);
-          const rb = runWaterfall(cap, b);
-          const rm = runWaterfall(cap, (a + b) / 2);
-          rm.payouts.forEach((p, i) => {
-            const mid = ((ra.payouts[i]?.exact ?? 0) + (rb.payouts[i]?.exact ?? 0)) / 2;
-            expect(Math.abs(p.exact - mid)).toBeLessThanOrEqual(1e-6 * Math.max(1, b));
-          });
-        }
-      }),
-      runs,
-    );
+    fc.assert(fc.property(capTableArb, expectLinearBetweenBreakpoints), runs);
+  });
+
+  it('payouts are linear up to the largest exit when breakpoints lie in the trillions', () => {
+    // One capped share worth $230M puts the last two breakpoints near $4.0T and $5.8T.
+    const cap: CapTable = {
+      debt: [],
+      preferred: [
+        {
+          name: 'Series A',
+          invested: 46_000_000,
+          shares: 1,
+          prefMultiple: 1.5,
+          participating: true,
+          participationCap: 5,
+          seniorityRank: 1,
+        },
+      ],
+      commonShares: 15,
+      optionPoolShares: 25_000,
+      optionPoolStrike: 2,
+    };
+    const last = computeBreakpoints(cap).at(-1)?.exitValue ?? 0;
+    expect(last).toBeGreaterThan(MAX_EXIT_VALUE / 2);
+    expect(last).toBeLessThan(MAX_EXIT_VALUE);
+    expectLinearBetweenBreakpoints(cap);
   });
 
   it('breakpoints are sorted and strictly increasing', () => {

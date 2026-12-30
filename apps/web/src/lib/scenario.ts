@@ -1,5 +1,6 @@
 import {
   DEFAULT_TAX_PROFILE,
+  MAX_EXIT_VALUE,
   validateCapTable,
   validateGrant,
   validateTaxProfile,
@@ -15,6 +16,11 @@ import {
   type StateId,
   type TaxProfile,
 } from '@fulcrum/engine';
+
+/** Most rows of each kind (debt, series, SAFEs, notes) that a link carries. */
+export const MAX_ROWS = 12;
+/** Longest bond the calculator accepts, in years. */
+export const MAX_BOND_YEARS = 100;
 
 export type Tab = 'equity' | 'fixed';
 
@@ -147,7 +153,6 @@ const GRANT_TYPES: readonly GrantType[] = ['ISO', 'NSO', 'RSU'];
 const DAY_COUNTS: readonly DayCount[] = ['30/360', 'ACT/365', 'ACT/360'];
 const STATES: readonly StateId[] = ['none', 'CA', 'NY', 'NYC', 'MA', 'NJ', 'custom'];
 const STATUSES: readonly FilingStatus[] = ['single', 'mfj'];
-const MAX_ROWS = 12;
 
 function parseGrant(x: unknown, d: Grant): Grant {
   if (!isObj(x)) return d;
@@ -272,12 +277,14 @@ function parseRound(x: unknown, d: RoundInputs): RoundInputs {
 
 function parseBond(x: unknown, d: BondInputs): BondInputs {
   if (!isObj(x)) return d;
+  const freq = oneOf(x.freq, [1, 2, 4, 12] as const, d.freq);
+  const periods = Math.round(num(x.periods, d.periods));
   return {
     price: num(x.price, d.price),
     face: num(x.face, d.face),
     couponRate: num(x.couponRate, d.couponRate),
-    periods: num(x.periods, d.periods),
-    freq: oneOf(x.freq, [1, 2, 4, 12] as const, d.freq),
+    periods: Math.min(MAX_BOND_YEARS * freq, Math.max(1, periods)),
+    freq,
     lastCouponDate: str(x.lastCouponDate, d.lastCouponDate, 10),
     settlementDate: str(x.settlementDate, d.settlementDate, 10),
     dayCount: oneOf(x.dayCount, DAY_COUNTS, d.dayCount),
@@ -301,7 +308,7 @@ export function decodeScenario(encoded: string, base: Scenario = DEFAULT_SCENARI
     tab: oneOf(raw.tab, ['equity', 'fixed'] as const, base.tab),
     grant: parseGrant(raw.grant, base.grant),
     cap: parseCap(raw.cap, base.cap),
-    exit: Math.max(0, num(raw.exit, base.exit)),
+    exit: Math.min(MAX_EXIT_VALUE, Math.max(0, num(raw.exit, base.exit))),
     deal: parseDeal(raw.deal, base.deal),
     round: parseRound(raw.round, base.round),
     tax: parseTax(raw.tax, base.tax),

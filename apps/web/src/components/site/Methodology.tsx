@@ -27,8 +27,8 @@ const CARDS = [
 ];
 
 const FACTS: [string, string][] = [
-  ['72', 'unit & golden tests'],
-  ['2,400+', 'fuzzed cap tables checked for linearity'],
+  ['5,000', 'random taxpayers checked against the reference'],
+  ['1,000', 'random cap tables per property, every run'],
   ['$0.00', 'rounding drift, ever'],
   ['0', 'inputs ever sent anywhere'],
 ];

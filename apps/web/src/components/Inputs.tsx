@@ -14,7 +14,7 @@ import {
   FEDERAL_2026,
 } from '@fulcrum/engine';
 import type { ReactNode } from 'react';
-import type { DealInputs, RoundInputs } from '@/lib/scenario';
+import { MAX_ROWS, type DealInputs, type RoundInputs } from '@/lib/scenario';
 import { Disclosure } from './Disclosure';
 import { NumberField } from './NumberField';
 import { Segmented } from './Segmented';
@@ -415,6 +415,8 @@ export function AdvancedTerms({
     onCap({ ...cap, debt: cap.debt.map((d, k) => (k === i ? { ...d, ...patch } : d)) });
   const safes = cap.safes ?? [];
   const notes = cap.notes ?? [];
+  // The engine ranks a SAFE with the most junior preferred unless told otherwise.
+  const juniorRank = Math.max(1, ...cap.preferred.map((s) => s.seniorityRank));
   const setSafe = (i: number, patch: Partial<Safe>): void =>
     onCap({ ...cap, safes: safes.map((x, k) => (k === i ? { ...x, ...patch } : x)) });
   const setNote = (i: number, patch: Partial<ConvertibleNote>): void =>
@@ -544,7 +546,7 @@ export function AdvancedTerms({
               )}
             </Fieldset>
           ))}
-          {cap.preferred.length < 12 && (
+          {cap.preferred.length < MAX_ROWS && (
             <AddButton
               label="Add a series"
               onClick={() =>
@@ -582,7 +584,7 @@ export function AdvancedTerms({
               />
               <RankSelect
                 label="Ranks with preferred"
-                value={x.seniorityRank ?? 1}
+                value={x.seniorityRank ?? juniorRank}
                 onChange={(seniorityRank) => setSafe(i, { seniorityRank })}
               />
             </Fieldset>
@@ -629,40 +631,44 @@ export function AdvancedTerms({
             </Fieldset>
           ))}
           <div className="grid grid-cols-2 gap-3">
-            <AddButton
-              label="SAFE"
-              onClick={() =>
-                onCap({
-                  ...cap,
-                  safes: [
-                    ...safes,
-                    {
-                      name: `SAFE ${safes.length + 1}`,
-                      investment: 1_000_000,
-                      valuationCap: 20_000_000,
-                    },
-                  ],
-                })
-              }
-            />
-            <AddButton
-              label="Note"
-              onClick={() =>
-                onCap({
-                  ...cap,
-                  notes: [
-                    ...notes,
-                    {
-                      name: `Note ${notes.length + 1}`,
-                      principal: 1_000_000,
-                      interestRate: 0.06,
-                      yearsAccrued: 1,
-                      valuationCap: 15_000_000,
-                    },
-                  ],
-                })
-              }
-            />
+            {safes.length < MAX_ROWS && (
+              <AddButton
+                label="SAFE"
+                onClick={() =>
+                  onCap({
+                    ...cap,
+                    safes: [
+                      ...safes,
+                      {
+                        name: `SAFE ${safes.length + 1}`,
+                        investment: 1_000_000,
+                        valuationCap: 20_000_000,
+                      },
+                    ],
+                  })
+                }
+              />
+            )}
+            {notes.length < MAX_ROWS && (
+              <AddButton
+                label="Note"
+                onClick={() =>
+                  onCap({
+                    ...cap,
+                    notes: [
+                      ...notes,
+                      {
+                        name: `Note ${notes.length + 1}`,
+                        principal: 1_000_000,
+                        interestRate: 0.06,
+                        yearsAccrued: 1,
+                        valuationCap: 15_000_000,
+                      },
+                    ],
+                  })
+                }
+              />
+            )}
           </div>
           <p className="text-xs leading-relaxed text-muted">
             SAFEs follow the YC post-money liquidity terms and rank with preferred; notes rank
@@ -700,7 +706,7 @@ export function AdvancedTerms({
               />
             </Fieldset>
           ))}
-          {cap.debt.length < 12 && (
+          {cap.debt.length < MAX_ROWS && (
             <AddButton
               label="Add debt"
               onClick={() =>

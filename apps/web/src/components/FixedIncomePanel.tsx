@@ -23,7 +23,7 @@ import {
   YAxis,
 } from 'recharts';
 import { formatPct } from '@/lib/format';
-import type { BondInputs } from '@/lib/scenario';
+import { MAX_BOND_YEARS, type BondInputs } from '@/lib/scenario';
 import { NumberField } from './NumberField';
 import { Segmented } from './Segmented';
 import { Term } from './Term';
@@ -118,7 +118,7 @@ export function FixedIncomePanel({
   }, [result, bond]);
 
   return (
-    <div className="grid gap-14 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-20">
+    <div className="grid gap-14 grid-cols-1 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-20">
       <div className="space-y-7">
         <div className="grid grid-cols-2 gap-x-6 gap-y-7">
           <NumberField
@@ -141,6 +141,7 @@ export function FixedIncomePanel({
           />
           <NumberField
             label="Years to maturity"
+            max={MAX_BOND_YEARS}
             value={years}
             onChange={(yrs) => set({ periods: Math.max(1, Math.round(yrs * bond.freq)) })}
             hint={`${bond.periods} coupon periods`}

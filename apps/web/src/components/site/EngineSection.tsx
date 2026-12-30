@@ -81,7 +81,7 @@ export function EngineSection() {
                   →
                 </span>
               </Link>
-              <a href="https://github.com/shubhwade/Fulcrum" className="btn">
+              <a href="https://github.com/shubhwade/fulcrum" className="btn">
                 GitHub
                 <span className="btn-icon" aria-hidden="true">
                   ↗
@@ -90,11 +90,13 @@ export function EngineSection() {
             </div>
           }
         />
-        <div className="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <div className="border-b border-line lg:border-r lg:border-b-0">
             <div className="label flex items-center justify-between border-b border-line px-5 py-3 sm:px-8">
               <span>example.ts</span>
-              <span className="text-text">npm i @fulcrum/engine</span>
+              <Link href="/docs/quick-start" className="text-text hover:text-accent">
+                Install
+              </Link>
             </div>
             <pre className="mono overflow-x-auto px-5 py-6 text-[0.78rem] leading-relaxed text-text sm:px-8">
               <code>{highlight(CODE)}</code>

@@ -3,6 +3,7 @@
 import { MotionConfig, motion } from 'framer-motion';
 import Link from 'next/link';
 import { MaskLines } from '../Motion';
+import { ENGINE_VERSION } from '@/lib/site';
 import { DotPour } from './DotPour';
 import { scrollToId } from './Nav';
 
@@ -17,7 +18,7 @@ const rise = {
 
 const FACTS: [string, string][] = [
   ['Tax year', '2026'],
-  ['Tests', '87'],
+  ['License', 'MIT'],
   ['Inputs sent', '0'],
 ];
 
@@ -25,7 +26,7 @@ export function Hero() {
   return (
     <MotionConfig reducedMotion="user">
       <section id="top" tabIndex={-1} className="border-b border-line outline-none">
-        <div className="frame grid lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]">
+        <div className="frame grid grid-cols-1 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]">
           <div className="flex flex-col justify-between gap-12 px-5 py-14 sm:px-8 lg:min-h-[calc(100svh-4rem)] lg:border-r lg:border-line lg:py-16">
             <motion.p
               initial="hidden"
@@ -34,7 +35,7 @@ export function Hero() {
               variants={rise}
               className="label slash"
             >
-              Capital-stack outcome engine · v0.3
+              Capital-stack outcome engine · v{ENGINE_VERSION}
             </motion.p>
             <div>
               <h1 className="display text-[clamp(2.3rem,3.7vw,4.1rem)] text-text">

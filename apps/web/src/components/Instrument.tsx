@@ -42,17 +42,20 @@ export function Instrument({ scenario, update }: { scenario: Scenario; update: U
   const { cap, grant, exit, tax, deal, round } = scenario;
 
   // Optional priced round before the exit: the waterfall runs on the post-round cap table.
-  const financing = useMemo(() => {
-    if (!round.enabled) return null;
+  const { result: financing, error: roundError } = useMemo(() => {
+    if (!round.enabled) return { result: null, error: null };
     try {
-      return applyFinancing(cap, {
+      const result = applyFinancing(cap, {
         name: round.name,
         preMoney: round.preMoney,
         raise: round.raise,
         targetUnissuedPool: round.targetUnissuedPool,
       });
-    } catch {
-      return null;
+      return { result, error: null };
+    } catch (e) {
+      // An invalid cap table already has its own message below.
+      const error = e instanceof RangeError && !(e instanceof InvalidInputError) ? e.message : null;
+      return { result: null, error };
     }
   }, [cap, round]);
   const effCap = financing?.cap ?? cap;
@@ -151,7 +154,7 @@ export function Instrument({ scenario, update }: { scenario: Scenario; update: U
   const underwater = outcome && !outcome.realised && grant.type !== 'RSU';
 
   return (
-    <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <div className="order-2 space-y-12 px-5 py-12 sm:px-8 lg:order-1 lg:border-r lg:border-line">
         <GrantInputs grant={grant} onChange={onGrant} />
         <CompanyInputs cap={cap} onChange={onCap} />
@@ -213,6 +216,11 @@ export function Instrument({ scenario, update }: { scenario: Scenario; update: U
               After {round.name} at {formatPrice(financing.pricePerShare)}/sh (
               {formatCompactUSD(round.raise)} on {formatCompactUSD(round.preMoney)} pre): existing
               holders keep {formatPct(financing.retained, 1)} of the fully diluted company
+            </p>
+          )}
+          {roundError && (
+            <p role="alert" className="mt-4 border-l-2 border-danger pl-3 text-sm text-danger">
+              {roundError} The figures shown leave {round.name} out.
             </p>
           )}
           {underwater && (

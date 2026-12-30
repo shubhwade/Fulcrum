@@ -5,9 +5,12 @@ import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource-variable/libre-franklin/index.css';
 import '@fontsource/fragment-mono/400.css';
 import { SiteAnalytics } from '@/components/SiteAnalytics';
+import { SITE_URL } from '@/lib/site';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: './' },
   title: `${BRAND.name} · ${BRAND.tagline}`,
   description: BRAND.description,
   applicationName: BRAND.name,

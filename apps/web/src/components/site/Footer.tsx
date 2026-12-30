@@ -36,7 +36,7 @@ export function Footer() {
             <Link href="/docs" className="label hover:text-text">
               Docs
             </Link>
-            <a href="https://github.com/shubhwade/Fulcrum" className="label hover:text-text">
+            <a href="https://github.com/shubhwade/fulcrum" className="label hover:text-text">
               GitHub
             </a>
           </span>

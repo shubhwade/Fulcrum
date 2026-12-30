@@ -34,4 +34,3 @@ jobs:
         run: npm test
       - name: Build
         run: pnpm build
-

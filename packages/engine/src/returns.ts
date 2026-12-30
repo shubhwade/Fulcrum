@@ -1,3 +1,5 @@
+import { dayNumber } from './dates';
+
 /** Investment returns: multiple on invested capital and (X)IRR. */
 
 export interface CashFlow {
@@ -19,13 +21,6 @@ export function irrSimple(invested: number, proceeds: number, years: number): nu
   return Math.pow(proceeds / invested, 1 / years) - 1;
 }
 
-const DAY = 86_400_000;
-const toDays = (d: string): number => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
-  if (!m) throw new RangeError(`Invalid date "${d}"; expected YYYY-MM-DD.`);
-  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / DAY;
-};
-
 /**
  * XIRR (Excel convention: actual/365 from the first flow). Newton–Raphson with bisection
  * fallback. Returns null when the flows have no sign change.
@@ -33,8 +28,8 @@ const toDays = (d: string): number => {
 export function xirr(flows: CashFlow[]): number | null {
   if (flows.length < 2) return null;
   if (!flows.some((f) => f.amount < 0) || !flows.some((f) => f.amount > 0)) return null;
-  const t0 = Math.min(...flows.map((f) => toDays(f.date)));
-  const ts = flows.map((f) => ({ t: (toDays(f.date) - t0) / 365, a: f.amount }));
+  const t0 = Math.min(...flows.map((f) => dayNumber(f.date)));
+  const ts = flows.map((f) => ({ t: (dayNumber(f.date) - t0) / 365, a: f.amount }));
   const npv = (r: number): number => ts.reduce((s, x) => s + x.a / Math.pow(1 + r, x.t), 0);
   let lo = -0.9999;
   let hi = 10;

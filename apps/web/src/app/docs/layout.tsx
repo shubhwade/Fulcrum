@@ -8,7 +8,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
     <>
       <Nav home={false} />
       <div className="border-b border-line">
-        <div className="frame grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <div className="frame grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)]">
           <aside className="border-b border-line lg:border-r lg:border-b-0">
             <DocsSidebar />
           </aside>

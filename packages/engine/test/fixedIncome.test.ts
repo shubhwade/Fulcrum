@@ -91,3 +91,15 @@ describe('day counts and accrued interest', () => {
     ).toThrow(RangeError);
   });
 });
+
+describe('numerical edges and invalid input', () => {
+  it('prices smoothly through a zero yield', () => {
+    expect(bondPrice(1e-12, 100, 0.05, 10, 2)).toBeCloseTo(125, 8);
+    expect(bondPrice(-1e-12, 100, 0.05, 10, 2)).toBeCloseTo(125, 8);
+  });
+  it('rejects bonds that cannot exist instead of returning NaN', () => {
+    expect(() => macaulayDuration(0.05, 100, 0.05, 0, 2)).toThrow(RangeError);
+    expect(() => modifiedDuration(0.05, 100, 0.05, 1.5, 2)).toThrow(RangeError);
+    expect(() => bondPrice(-2, 100, 0.05, 10, 2)).toThrow(RangeError);
+  });
+});

@@ -541,7 +541,7 @@ export function Capabilities() {
             className={
               pinned
                 ? 'sticky top-16 grid h-[calc(100svh-4rem)] grid-cols-[minmax(0,4fr)_minmax(0,8fr)] overflow-hidden'
-                : 'grid lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]'
+                : 'grid grid-cols-1 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]'
             }
           >
             <div

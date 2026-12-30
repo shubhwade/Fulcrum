@@ -96,7 +96,7 @@ export function ScrollStory() {
             <p className="label">Golden scenario · scroll to raise the exit</p>
           </div>
 
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
+          <div className="grid gap-8 grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
             <div>
               <p className="label">Exit value</p>
               <p

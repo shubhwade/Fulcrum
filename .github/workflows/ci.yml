@@ -34,3 +34,11 @@ jobs:
         run: npm test
       - name: Build
         run: pnpm build
+      - name: Pack the engine
+        run: pnpm --dir packages/engine pack --pack-destination "$RUNNER_TEMP"
+      # The oldest Node version the engine supports.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      - name: Install and use the packed engine
+        run: node scripts/smoke-package.mjs "$RUNNER_TEMP"/fulcrum-engine-*.tgz

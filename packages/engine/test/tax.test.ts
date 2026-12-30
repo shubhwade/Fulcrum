@@ -1,6 +1,6 @@
 /**
- * 2026 federal model. Expected values were worked by hand and cross-checked with an
- * independent Python implementation of Rev. Proc. 2025-32 (see docs: Tax model).
+ * 2026 federal model. Expected values were worked by hand. `tax.reference.test.ts` checks the
+ * same model against an independent implementation over random incomes.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -55,9 +55,9 @@ describe('incrementalTax', () => {
       ev({ longTermGain: 1_000_000 }),
     );
     expect(t.federalIncome).toBeCloseTo(176_920, 6); // 15% x 461,600 + 20% x 538,400
-    expect(t.amt).toBeCloseTo(13_635, 6); // TMT 203,725 - regular 190,090
+    expect(t.amt).toBeCloseTo(12_830, 6); // TMT 26% x 100,000 + 176,920 = 202,920, less regular 190,090
     expect(t.niit).toBeCloseTo(34_200, 6); // 3.8% x (1.1M - 200k)
-    expect(t.total).toBeCloseTo(224_755, 6);
+    expect(t.total).toBeCloseTo(223_950, 6);
   });
 
   it('ISO exercise-year AMT: $100k bargain element on $200k wages', () => {
@@ -67,6 +67,32 @@ describe('incrementalTax', () => {
     );
     expect(t.federalIncome).toBe(0);
     expect(t.amt).toBeCloseTo(17_840, 6); // 26% x (300k - 90.1k) - 36,734
+  });
+
+  it('$1M of 28%-rate §1202 gain on $200k (single) fills the 24% bracket before the flat 28%', () => {
+    const t = incrementalTax(
+      { filingStatus: 'single', wages: 200_000, state: 'none' },
+      ev({ section1202Gain: 1_000_000 }),
+    );
+    // Taxable wages 183,900. 24% x (201,775 - 183,900) + 28% x (1,000,000 - 17,875)
+    expect(t.federalIncome).toBeCloseTo(4_290 + 274_995, 6);
+  });
+
+  it('limits a net capital loss to $3,000 against ordinary income, short- or long-term', () => {
+    const p = { filingStatus: 'single', wages: 200_000, state: 'none' } as const;
+    for (const loss of [{ shortTermGain: -100_000 }, { longTermGain: -100_000 }])
+      expect(incrementalTax(p, ev(loss)).total).toBeCloseTo(-720, 6); // 24% x 3,000
+    const both = incrementalTax(p, ev({ shortTermGain: -100_000, longTermGain: -100_000 }));
+    expect(both.total).toBeCloseTo(-720, 6);
+  });
+
+  it('nets losses against the gains of the same event, for every tax', () => {
+    const p = { filingStatus: 'single', wages: 200_000, state: 'NY' } as const;
+    const net = (a: Partial<YearIncome>, b: Partial<YearIncome>): void =>
+      expect(incrementalTax(p, ev(a))).toEqual(incrementalTax(p, ev(b)));
+    net({ shortTermGain: 200_000, longTermGain: -100_000 }, { shortTermGain: 100_000 });
+    net({ shortTermGain: -100_000, longTermGain: 250_000 }, { longTermGain: 150_000 });
+    net({ shortTermGain: -50_000, section1202Gain: 80_000 }, { section1202Gain: 30_000 });
   });
 
   it('California taxes the federally excluded QSBS gain and adds SDI on wages', () => {

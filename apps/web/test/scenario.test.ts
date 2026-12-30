@@ -1,7 +1,9 @@
+import { MAX_EXIT_VALUE } from '@fulcrum/engine';
 import { describe, expect, it } from 'vitest';
 import { formatCompactUSD, parseHumanNumber } from '../src/lib/format';
 import {
   DEFAULT_SCENARIO,
+  MAX_BOND_YEARS,
   decodeScenario,
   encodeScenario,
   hashForScenario,
@@ -62,6 +64,15 @@ describe('scenario URL encoding', () => {
     const bad = structuredClone(DEFAULT_SCENARIO);
     bad.cap.commonShares = -5;
     expect(decodeScenario(encodeScenario(bad)).ok).toBe(false);
+  });
+
+  it('keeps absurd values in a link from freezing the page', () => {
+    const s = structuredClone(DEFAULT_SCENARIO);
+    s.exit = 1e300;
+    s.bond.periods = 1e12;
+    const r = decodeScenario(encodeScenario(s));
+    expect(r.ok && r.scenario.exit).toBe(MAX_EXIT_VALUE);
+    expect(r.ok && r.scenario.bond.periods).toBe(MAX_BOND_YEARS * s.bond.freq);
   });
 
   it('returns null when there is no scenario in the hash', () => {

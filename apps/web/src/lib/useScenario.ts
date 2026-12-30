@@ -54,7 +54,10 @@ export function useScenario() {
       if (r?.ok) {
         skipNextWrite.current = true;
         setState({ scenario: r.scenario, notice: null });
-      } else if (!r) {
+      } else if (r) {
+        setState((st) => ({ ...st, notice: `${r.reason} Your scenario is unchanged.` }));
+        window.history.replaceState(null, '', hashForScenario(current.current));
+      } else {
         // A plain in-page anchor (e.g. the skip link) replaced the fragment: put the scenario back.
         window.history.replaceState(null, '', hashForScenario(current.current));
       }

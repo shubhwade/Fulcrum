@@ -1,0 +1,26 @@
+name: CodeQL
+
+on:
+  push:
+    # The default branch today, and the name it may be renamed to.
+    branches: ['claude/amazing-brown-a71h01', main]
+  pull_request:
+  schedule:
+    - cron: '21 3 * * 2'
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4

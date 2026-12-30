@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { demo } from './demo';
 import { formatUSD, formatUSDCents } from './format';
+import { INSTALL_COMMAND, REPO_URL } from './site';
 
 export interface DocPage {
   slug: string;
@@ -98,8 +99,12 @@ export const DOCS: DocPage[] = [
       <>
         <h2>Install</h2>
         <pre>
-          <code>npm i @fulcrum/engine</code>
+          <code>{INSTALL_COMMAND}</code>
         </pre>
+        <p>
+          The engine is published with each <a href={`${REPO_URL}/releases`}>GitHub release</a>. It
+          is not on the npm registry, so <code>npm install @fulcrum/engine</code> does not work.
+        </p>
         <h2>Run a waterfall</h2>
         <pre>
           <code>{`import { runWaterfall } from '@fulcrum/engine';
@@ -371,13 +376,13 @@ pnpm test       # engine + web tests`}</code>
           <strong>50 cents per dollar</strong> above {usd(FEDERAL_2026.amt.phaseoutStart.single)} /{' '}
           {usd(FEDERAL_2026.amt.phaseoutStart.mfj)}. Rates are 26% up to{' '}
           {usd(FEDERAL_2026.amt.rate26UpTo)} and 28% above, with long-term gains still at their
-          preferential rates (Form 6251 Part III). AMT is the excess of this tentative minimum tax
-          over regular tax.
+          preferential rates and their bands measured from regular taxable income (Form 6251 Part
+          III). AMT is the excess of this tentative minimum tax over regular tax.
         </p>
         <Callout>
           A large long-term gain can trigger AMT on its own: AMT loses the standard deduction and
           its exemption phases out quickly. Example: a $1M gain on a $100k salary (single) costs
-          $176,920 of regular tax, $34,200 of NIIT and $13,635 of AMT.
+          $176,920 of regular tax, $34,200 of NIIT and $12,830 of AMT.
         </Callout>
         <h2>NIIT and payroll</h2>
         <ul>
@@ -432,8 +437,15 @@ pnpm test       # engine + web tests`}</code>
           For stock issued <strong>on or before 4 July 2025</strong>: 100% of the gain is excluded
           after five years, up to the greater of $10M or 10× basis per issuer. For stock issued{' '}
           <strong>after</strong>: 50% at three years, 75% at four, 100% at five, up to the greater
-          of $15M or 10× basis. The includible part of a partial exclusion is taxed at up to 28%.
-          Gain above the cap is an ordinary long-term gain.
+          of $15M or 10× basis. The includible part of a partial exclusion fills any room left in
+          the brackets up to 24%, and the rest is taxed at 28% (IRC §1(h)(1)). Gain above the cap is
+          an ordinary long-term gain.
+        </p>
+        <h2>Losses</h2>
+        <p>
+          A loss first offsets gains in the same event. Up to $3,000 of what is left offsets
+          ordinary income that year (IRC §1211). The remainder carries forward in real life, but the
+          carryforward is not modelled.
         </p>
         <h2>States</h2>
         <p>
@@ -529,10 +541,11 @@ pnpm test       # engine + web tests`}</code>
           <li>Converted instruments become 1× shadow series of the new preferred.</li>
         </ul>
         <p>
-          Price, pool top-up and conversion shares depend on each other, so they are solved together
-          by fixed-point iteration, converged to 1e-12. Example: $40M pre, $10M raise, a 10%
-          post-money pool on 10M shares gives a $1,428,571 top-up and a $3.50 price; new money still
-          buys exactly 20%.
+          Price, pool top-up and conversion shares depend on each other. Each is piecewise linear in
+          the pre-money share count, so they are solved together exactly. If the pool and the
+          converting instruments would take the whole pre-money, no price exists and the engine
+          throws a <code>RangeError</code>. Example: $40M pre, $10M raise, a 10% post-money pool on
+          10M shares gives a $1,428,571 top-up and a $3.50 price; new money still buys exactly 20%.
         </p>
       </>
     ),
@@ -749,9 +762,10 @@ interface TaxProfile {
         </p>
         <h2>An independent tax reference</h2>
         <p>
-          The 2026 tax model is re-implemented separately and both agree on every test case,
-          including stacked gains, AMT from a lost deduction, the ISO exercise-year AMT, NIIT,
-          Social Security at the wage base and the Additional Medicare threshold.
+          The test suite holds a second implementation of federal income tax, AMT and NIIT, written
+          from the statute and Form 6251 with no code or constants shared. Both must agree on 5,000
+          random mixes of salary, equity income and gains in every run. Payroll and state tax are
+          covered by hand-computed cases.
         </p>
         <h2>Properties, fuzzed</h2>
         <ul>

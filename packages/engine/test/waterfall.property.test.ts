@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { computeBreakpoints, MAX_EXIT_VALUE, runWaterfall, toCents, type CapTable } from '../src';
 
 const exitArb = fc.integer({ min: 0, max: 400_000_000 });
-const runs = { numRuns: 400 };
+const runs = { numRuns: 1_000 };
 
 describe('waterfall properties', () => {
   it('allocations sum exactly (in cents) to min(exit, total proceeds)', () => {
@@ -97,7 +97,7 @@ describe('waterfall properties', () => {
           });
         }
       }),
-      { numRuns: 200 },
+      runs,
     );
   });
 

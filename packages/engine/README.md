@@ -5,13 +5,17 @@ value, after the debt, the preference stack and taxes, what does each holder act
 
 - No DOM, no network, no dependencies. Runs in browsers, Node ≥ 18, workers and edge runtimes.
 - ESM + CJS builds with full type definitions.
-- Correctness first: hand-computed golden tests to the cent, plus property-based tests.
+- Correctness first: hand-computed golden tests to the cent, property-based tests, and an independent reference for the tax
+  model.
 
-> **Not financial, legal or tax advice.** Tax output is a simplified, parameterised estimate.
+> **Not financial, legal or tax advice.** Tax output is an estimate from a simplified 2026 model.
 
 ```bash
-npm install @fulcrum/engine
+npm install https://github.com/shubhwade/fulcrum/releases/download/v0.2.0/fulcrum-engine-0.2.0.tgz
 ```
+
+The package is attached to each [GitHub release](https://github.com/shubhwade/fulcrum/releases). It is not on
+the npm registry.
 
 ## Quick start
 
@@ -20,7 +24,7 @@ import {
   runWaterfall,
   computeBreakpoints,
   grantOutcome,
-  DEFAULT_TAX_PARAMS,
+  DEFAULT_TAX_PROFILE,
   type CapTable,
 } from '@fulcrum/engine';
 
@@ -45,7 +49,7 @@ runWaterfall(cap, 100_000_000).payouts.map((p) => [p.name, p.amount]);
 
 computeBreakpoints(cap).map((b) => b.exitValue); // [10000000, 30000000, 54000000]
 
-grantOutcome(cap, { type: 'ISO', shares: 100_000, strike: 1 }, 100_000_000, DEFAULT_TAX_PARAMS)
+grantOutcome(cap, { type: 'ISO', shares: 100_000, strike: 1 }, 100_000_000, DEFAULT_TAX_PROFILE)
   .netAfterTax;
 ```
 
@@ -53,14 +57,15 @@ grantOutcome(cap, { type: 'ISO', shares: 100_000, strike: 1 }, 100_000_000, DEFA
 
 ### Types
 
-| Type                      | Fields                                                                                                                                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DebtTranche`             | `name`, `principal`, `seniority` (1 = most senior), `interestRate?` (informational), `accruedInterest?` (added to the claim)                                                         |
-| `PreferredSeries`         | `name`, `invested`, `shares` (as-converted, 1:1), `prefMultiple`, `participating`, `participationCap?` (total return as a multiple of `invested`), `seniorityRank` (1 = most senior) |
-| `CapTable`                | `debt[]`, `preferred[]`, `commonShares`, `optionPoolShares`, `optionPoolStrike?` (default 0 = fully diluted)                                                                         |
-| `Grant`                   | `type: 'ISO' \| 'NSO' \| 'RSU'`, `shares`, `strike`, `heldLongTerm?: { fmvAtAcquisition }`                                                                                           |
-| `TaxParams`               | `ordinaryRate`, `ltcgRate`, `niitRate`, `amtRate`, `amtExemption`, `stateRate`, `payrollRate`                                                                                        |
-| `Safe`, `ConvertibleNote` | Types only. Conversion logic is deferred.                                                                                                                                            |
+| Type              | Fields                                                                                                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DebtTranche`     | `name`, `principal`, `seniority` (1 = most senior), `interestRate?` (informational), `accruedInterest?` (added to the claim)                                                                                |
+| `PreferredSeries` | `name`, `invested`, `shares` (as-converted, 1:1), `prefMultiple`, `participating`, `participationCap?` (total return as a multiple of `invested`), `seniorityRank` (1 = most senior), `cumulativeDividend?` |
+| `CapTable`        | `debt[]`, `preferred[]`, `commonShares`, `optionPoolShares`, `optionPoolStrike?` (default 0 = fully diluted), `safes?`, `notes?`                                                                            |
+| `Grant`           | `type: 'ISO' \| 'NSO' \| 'RSU'`, `shares`, `strike`, `heldLongTerm?: { fmvAtAcquisition }`, `yearsHeld?` (default 5), `qsbs?: { eligible, issuedAfterJuly4_2025 }`                                          |
+| `TaxProfile`      | `filingStatus` (`'single'` or `'mfj'`), `wages`, `state` (a preset or `'custom'`), `customState?`                                                                                                           |
+| `Safe`            | `name`, `investment`, `valuationCap?` (post-money), `discount?`, `seniorityRank?`                                                                                                                           |
+| `ConvertibleNote` | `name`, `principal`, `interestRate`, `yearsAccrued`, `valuationCap?` (pre-money), `repaymentMultiple?`                                                                                                      |
 
 ### `runWaterfall(capTable, exitValue): WaterfallResult`
 
@@ -117,6 +122,7 @@ and net after tax. Tax uses the **2026 federal model** (IRS Rev. Proc. 2025-32):
 - progressive brackets on top of your `wages`, with the standard deduction
 - capital-gain stacking at 0 / 15 / 20%
 - Form 6251 AMT with the 50% exemption phase-out
+- capital losses: netted within the event, then at most $3,000 against ordinary income
 - NIIT, Social Security up to the $184,500 wage base, Medicare and the Additional Medicare Tax
 - QSBS §1202, for stock issued before and after 4 July 2025
 - state presets (`none`, `CA`, `NY`, `NYC`, `MA`, `NJ`) or custom rates
@@ -133,6 +139,18 @@ grantOutcome(
 Lower-level pieces are exported too: `incrementalTax(profile, yearIncome)`, `qsbsExclusion(...)`,
 `bracketTax(...)`, `FEDERAL_2026` and `STATE_PRESETS`.
 
+### `applyFinancing(capTable, round): FinancingResult`
+
+Prices a future round (`name`, `preMoney`, `raise`, and optionally `targetUnissuedPool`, `existingUnissuedPool`,
+terms and discounts) and returns the cap table after it, the price per share, the conversions and the dilution.
+Solved exactly. Throws a `RangeError` when the pool and the converting SAFEs and notes would take the whole
+pre-money.
+
+### `exitDistribution(capTable, grant, profile, { median, sigma, points? }): DistributionResult`
+
+Net after tax at P10, P50 and P90, the expected net and the chance of receiving nothing, for a lognormal exit value.
+Deterministic: it evaluates fixed quantiles instead of random draws.
+
 ### Deal terms and returns
 
 `distributableProceeds({ headline, cash, transactionFees })`, `escrowSplit(result, rate)`, `moic`, `irrSimple` and
@@ -146,13 +164,14 @@ Lower-level pieces are exported too: `incrementalTax(profile, yearIncome)`, `qsb
 | `bondPrice(ytm, face, couponRate, periods, freq)`                                 | Inverse of `ytm`.                                                                                          |
 | `currentYield(price, face, couponRate)`                                           | Annual coupon ÷ price.                                                                                     |
 | `macaulayDuration(...)`, `modifiedDuration(...)`                                  | In years.                                                                                                  |
+| `convexity(...)`, `dv01(...)`                                                     | Years², and the price change for one basis point.                                                          |
 | `accruedInterest({ face, couponRate, lastCouponDate, settlementDate, dayCount })` | `dayCount`: `'30/360'` (US bond basis), `'ACT/365'`, `'ACT/360'`. Dates are `YYYY-MM-DD`.                  |
 
 ### Validation
 
-`validateCapTable`, `validateGrant` and `validateTaxParams` return a list of issues. The main
+`validateCapTable`, `validateGrant` and `validateTaxProfile` return a list of issues. The main
 functions throw `InvalidInputError` (a `RangeError` carrying `.issues`) on invalid input.
 
-## Licence
+## License
 
 MIT

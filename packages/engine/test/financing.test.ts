@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   applyFinancing,
@@ -97,5 +98,94 @@ describe('exitDistribution', () => {
     expect(d.probabilityNothing).toBeLessThan(1);
     // Lognormal mean = median * exp(sigma^2 / 2)
     expect(d.expectedExit / (60e6 * Math.exp(0.32))).toBeCloseTo(1, 2);
+  });
+});
+
+describe('applyFinancing solves the round exactly', () => {
+  const cap: CapTable = {
+    debt: [],
+    preferred: [],
+    commonShares: 8_000_000,
+    optionPoolShares: 2_000_000,
+  };
+  const round = { name: 'Series B', preMoney: 10e6, raise: 5e6 };
+  const withNote = (principal: number, valuationCap?: number): CapTable => ({
+    ...cap,
+    notes: [
+      {
+        name: 'Bridge',
+        principal,
+        interestRate: 0,
+        yearsAccrued: 0,
+        ...(valuationCap ? { valuationCap } : {}),
+      },
+    ],
+  });
+
+  it('prices a round where the notes take 98% of the pre-money', () => {
+    // Existing holders keep $0.2M of a $10M pre-money over 10M shares.
+    expect(applyFinancing(withNote(9.8e6), round).pricePerShare).toBeCloseTo(0.02, 12);
+  });
+
+  it('refuses a round that the converting notes would swallow whole', () => {
+    expect(() => applyFinancing(withNote(12e6), round)).toThrow(/cannot be priced/);
+    expect(() => applyFinancing(withNote(9e6), { ...round, targetUnissuedPool: 0.2 })).toThrow(
+      /cannot be priced/,
+    );
+  });
+
+  it('rejects invalid cap tables, empty companies and impossible discounts', () => {
+    expect(() => applyFinancing({ ...cap, commonShares: -5 }, round)).toThrow(/commonShares/);
+    expect(() => applyFinancing({ ...cap, commonShares: 0, optionPoolShares: 0 }, round)).toThrow(
+      /shares outstanding/,
+    );
+    expect(() => applyFinancing(withNote(1e6), { ...round, noteDiscounts: [1] })).toThrow(
+      /discount/,
+    );
+  });
+
+  it('is self-consistent: every price rule holds at the solution', () => {
+    fc.assert(
+      fc.property(
+        fc.record({
+          pre: fc.integer({ min: 20, max: 200 }),
+          raise: fc.integer({ min: 0, max: 50 }),
+          pool: fc.integer({ min: 0, max: 15 }),
+          existing: fc.integer({ min: 0, max: 2_000_000 }),
+          note: fc.integer({ min: 0, max: 4 }),
+          noteCap: fc.integer({ min: 5, max: 100 }),
+          noteDiscount: fc.integer({ min: 0, max: 30 }),
+          safe: fc.integer({ min: 0, max: 4 }),
+          safeCap: fc.integer({ min: 8, max: 100 }),
+        }),
+        (v) => {
+          const table: CapTable = {
+            ...withNote(v.note * 1e6, v.noteCap * 1e6),
+            safes: [{ name: 'Seed', investment: v.safe * 1e6, valuationCap: v.safeCap * 1e6 }],
+          };
+          const target = v.pool / 100;
+          const r = applyFinancing(table, {
+            name: 'B',
+            preMoney: v.pre * 1e6,
+            raise: v.raise * 1e6,
+            targetUnissuedPool: target,
+            existingUnissuedPool: v.existing,
+            noteDiscounts: [v.noteDiscount / 100],
+          });
+          const p = r.pricePerShare;
+          const rel = (a: number, b: number): void =>
+            expect(Math.abs(a - b)).toBeLessThanOrEqual(1e-9 * Math.max(1, Math.abs(b)));
+          const [note, safe] = r.conversions;
+          const preShares = r.fdAfter - r.newShares;
+          rel(p * preShares, v.pre * 1e6);
+          rel(p * r.fdAfter, r.postMoney);
+          rel(v.existing + r.poolTopUp, Math.max(v.existing, target * r.fdAfter));
+          if (v.note)
+            rel(note?.price ?? 0, Math.min(v.noteCap / 10, p * (1 - v.noteDiscount / 100)));
+          if (v.safe) rel(safe?.price ?? 0, Math.min((v.safeCap * 1e6) / preShares, p));
+        },
+      ),
+      { numRuns: 2_000 },
+    );
   });
 });

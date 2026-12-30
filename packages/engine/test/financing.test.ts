@@ -164,14 +164,33 @@ describe('applyFinancing solves the round exactly', () => {
             safes: [{ name: 'Seed', investment: v.safe * 1e6, valuationCap: v.safeCap * 1e6 }],
           };
           const target = v.pool / 100;
-          const r = applyFinancing(table, {
+          const round = {
             name: 'B',
             preMoney: v.pre * 1e6,
             raise: v.raise * 1e6,
             targetUnissuedPool: target,
             existingUnissuedPool: v.existing,
             noteDiscounts: [v.noteDiscount / 100],
-          });
+          };
+          // Shares left for existing holders if the pre-money is x shares. A price exists only
+          // if this reaches the 10M they hold. It is concave, so its kinks and its slope at
+          // infinity settle whether it ever does.
+          const poolRate = (target * (v.pre + v.raise)) / v.pre;
+          const noteFixed = (v.note * 10e6) / v.noteCap;
+          const noteRate = v.note / (v.pre * (1 - v.noteDiscount / 100));
+          const safeRate = v.safe / Math.min(v.safeCap, v.pre);
+          const left = (x: number): number =>
+            x -
+            Math.max(v.existing, poolRate * x) -
+            Math.max(noteFixed, noteRate * x) -
+            safeRate * x;
+          const kinks = [v.existing / poolRate, noteFixed / noteRate].filter(Number.isFinite);
+          const slope = 1 - poolRate - noteRate - safeRate;
+          if (slope < 1e-9 && kinks.every((x) => left(x) < 10e6)) {
+            expect(() => applyFinancing(table, round)).toThrow(/cannot be priced/);
+            return;
+          }
+          const r = applyFinancing(table, round);
           const p = r.pricePerShare;
           const rel = (a: number, b: number): void =>
             expect(Math.abs(a - b)).toBeLessThanOrEqual(1e-9 * Math.max(1, Math.abs(b)));

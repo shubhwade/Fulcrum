@@ -151,3 +151,18 @@ describe('validation', () => {
     ).toThrow(/commonShares/);
   });
 });
+
+describe('breakpoints that nearly coincide', () => {
+  it('keeps two loans $50 apart as separate breakpoints at $100M', () => {
+    const cap: CapTable = {
+      debt: [
+        { name: 'Senior loan', principal: 100_000_000, seniority: 1 },
+        { name: 'Small loan', principal: 50, seniority: 2 },
+      ],
+      preferred: [],
+      commonShares: 1_000_000,
+      optionPoolShares: 0,
+    };
+    expect(computeBreakpoints(cap).map((b) => b.exitValue)).toEqual([100_000_000, 100_000_050]);
+  });
+});
